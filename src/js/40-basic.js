@@ -380,46 +380,48 @@ function gaugeSvg(v, min, max, color) {
 }
 const hbar = (f, color) => `<div class="hbar"><i style="width:${(clamp(f, 0, 1) * 100).toFixed(1)}%;background:${color}"></i></div>`;
 const gradBar = (f, grad) => `<div class="gbar" style="background:${grad}">${isNum(f) ? `<b style="left:${(clamp(f, 0, 1) * 100).toFixed(1)}%"></b>` : ''}</div>`;
-function dcard(icon, title, big, sub, viz = '', attrs = '', bigCls = '') {
+/* a detail tile; k names it for the order the user can drag the tiles into */
+function dcard(k, icon, title, big, sub, viz = '', attrs = '', bigCls = '') {
   const tag = attrs ? 'button' : 'article';
-  return `<${tag} class="dc"${attrs ? ' type="button" ' + attrs : ''}><span class="h3">${ui(icon)}${esc(title)}</span><span class="big${bigCls ? ' ' + bigCls : ''}">${big}</span>${sub ? `<span class="sub">${sub}</span>` : ''}${viz ? `<span class="viz">${viz}</span>` : ''}</${tag}>`;
+  return { k, html: `<${tag} class="dc" data-k="${k}"${attrs ? ' type="button" ' + attrs : ''}><span class="h3">${ui(icon)}${esc(title)}</span><span class="big${bigCls ? ' ' + bigCls : ''}">${big}</span>${sub ? `<span class="sub">${sub}</span>` : ''}${viz ? `<span class="viz">${viz}</span>` : ''}</${tag}>` };
 }
 function renderDetails() {
   const o = App.data, c = curOf(o), H = o.h, D = o.d, i0 = hourIdx(o), di = dayIdx(o), now = Date.now(), cards = [];
   const diff = isNum(c.feels) && isNum(c.temp) ? c.feels - c.temp : 0;
-  cards.push(dcard('thermo', t('feelsLikeT'), esc(F.t(c.feels)), esc(diff <= -2 ? t('feelsWind') : diff >= 2 ? t('feelsHumid') : t('feelsSame')) + `<br>${esc(t('wetBulb'))}: ${esc(F.t1(H.wetbulb[i0]))}`, hbar((Units.t(c.feels) - Units.t(-20)) / (Units.t(45) - Units.t(-20)), rgbCss(scaleRGB('temp', c.feels)))));
+  cards.push(dcard('feels', 'thermo', t('feelsLikeT'), esc(F.t(c.feels)), esc(diff <= -2 ? t('feelsWind') : diff >= 2 ? t('feelsHumid') : t('feelsSame')) + `<br>${esc(t('wetBulb'))}: ${esc(F.t1(H.wetbulb[i0]))}`, hbar((Units.t(c.feels) - Units.t(-20)) / (Units.t(45) - Units.t(-20)), rgbCss(scaleRGB('temp', c.feels)))));
   const b = isNum(c.ws) ? bft(c.ws) : null;
-  cards.push(dcard('wind', t('wind'), `${esc(F.w(c.ws, false))}<small>${esc(Units.label.w())}</small>`, `${esc(t('fromDir', { d: compass(c.wd), deg: fmtN(c.wd, 0) }))}<br>${esc(t('gustsV', { v: F.w(c.wg) }))}${isNum(b) ? ' · ' + esc(t('bft' + b)) : ''}${LANG === 'tr' && isNum(c.wd) ? '<br>' + esc(trWind(c.wd)) : ''}`, `<div class="row2">${compassSvg(c.wd)}</div>`));
-  cards.push(dcard('drop', t('humidity'), esc(fmtPct(c.rh)), `${esc(t('dewPoint'))}: ${esc(F.t(c.dew ?? H.dew[i0]))}<br>${esc(dewComfort(c.dew ?? H.dew[i0]))}`, hbar((c.rh || 0) / 100, 'var(--c-rh)')));
+  cards.push(dcard('wind', 'wind', t('wind'), `${esc(F.w(c.ws, false))}<small>${esc(Units.label.w())}</small>`, `${esc(t('fromDir', { d: compass(c.wd), deg: fmtN(c.wd, 0) }))}<br>${esc(t('gustsV', { v: F.w(c.wg) }))}${isNum(b) ? ' · ' + esc(t('bft' + b)) : ''}${LANG === 'tr' && isNum(c.wd) ? '<br>' + esc(trWind(c.wd)) : ''}`, `<div class="row2">${compassSvg(c.wd)}</div>`));
+  cards.push(dcard('humidity', 'drop', t('humidity'), esc(fmtPct(c.rh)), `${esc(t('dewPoint'))}: ${esc(F.t(c.dew ?? H.dew[i0]))}<br>${esc(dewComfort(c.dew ?? H.dew[i0]))}`, hbar((c.rh || 0) / 100, 'var(--c-rh)')));
   const uvNow = H.uv[i0], uvc = uvCat(D.uvMax[di]);
   const uvHours = dayHours(o, D.t[di]).filter(j => isNum(H.uv[j]) && H.uv[j] >= 3);
   const uvTxt = uvHours.length ? t('uvProtect', { a: fmtTime(H.t[uvHours[0]] - HOUR), b: fmtTime(H.t[uvHours[uvHours.length - 1]]) }) : t('uvNone');
-  cards.push(dcard('sun', t('uv'), `${esc(fmtN(uvNow, 0))}<small>${esc(uvCat(uvNow).k)}</small>`, `${esc(t('todayMax', { v: fmtN(D.uvMax[di], 0) }))} · ${esc(uvc.k)}<br>${esc(uvTxt)}`, gradBar((uvNow || 0) / 12, 'linear-gradient(90deg,#3a9d50,#c9a400 30%,#e8741c 55%,#d43a2b 75%,#9b3fb5)')));
+  cards.push(dcard('uv', 'sun', t('uv'), `${esc(fmtN(uvNow, 0))}<small>${esc(uvCat(uvNow).k)}</small>`, `${esc(t('todayMax', { v: fmtN(D.uvMax[di], 0) }))} · ${esc(uvc.k)}<br>${esc(uvTxt)}`, gradBar((uvNow || 0) / 12, 'linear-gradient(90deg,#3a9d50,#c9a400 30%,#e8741c 55%,#d43a2b 75%,#9b3fb5)')));
   const rise = D.sunrise[di], set = D.sunset[di], dl = D.daylight[di], dlPrev = D.daylight[di - 1];
   const delta = isNum(dl) && isNum(dlPrev) ? Math.round(dl - dlPrev) : null;
   const deltaTxt = isNum(delta) ? t('dlChange', { v: (delta >= 0 ? '+' : '−') + (Math.abs(delta) >= 60 ? Math.floor(Math.abs(delta) / 60) + ' ' + t('minShort') + ' ' : '') + (Math.abs(delta) % 60) + ' s' }) : '';
   const nextIsSet = isNum(set) && now < set && isNum(rise) && now > rise;
-  cards.push(dcard('sun', nextIsSet ? t('sunset') : t('sunrise'), esc(nextIsSet ? fmtTime(set) : (isNum(rise) && now < rise ? fmtTime(rise) : (isNum(D.sunrise[di + 1]) ? fmtTime(D.sunrise[di + 1]) : '–'))), `${esc(nextIsSet ? t('sunrise') : t('sunset'))}: ${esc(nextIsSet ? fmtTime(rise) : (isNum(set) ? fmtTime(set) : '–'))}<br>${esc(t('daylight'))}: ${esc(fmtDur(dl))}${deltaTxt ? ' · ' + esc(deltaTxt) : ''}`, sunArcSvg(rise, set, now)));
+  cards.push(dcard('sun', 'sun', nextIsSet ? t('sunset') : t('sunrise'), esc(nextIsSet ? fmtTime(set) : (isNum(rise) && now < rise ? fmtTime(rise) : (isNum(D.sunrise[di + 1]) ? fmtTime(D.sunrise[di + 1]) : '–'))), `${esc(nextIsSet ? t('sunrise') : t('sunset'))}: ${esc(nextIsSet ? fmtTime(rise) : (isNum(set) ? fmtTime(set) : '–'))}<br>${esc(t('daylight'))}: ${esc(fmtDur(dl))}${deltaTxt ? ' · ' + esc(deltaTxt) : ''}`, sunArcSvg(rise, set, now)));
   const p0 = H.pmsl[Math.max(0, i0 - 3)], p1 = isNum(c.pmsl) ? c.pmsl : H.pmsl[i0], dp = isNum(p0) && isNum(p1) ? p1 - p0 : null;
   const trend = !isNum(dp) ? '' : dp > 1 ? t('pRising') : dp < -1 ? t('pFalling') : t('pSteady');
-  cards.push(dcard('gauge', t('pressure'), `${esc(F.pr(p1, false))}<small>${esc(Units.label.pr())}</small>`, `${esc(trend)}${isNum(dp) ? ' (' + esc((dp >= 0 ? '+' : '−') + fmtN(Math.abs(Units.pr(1013 + dp) - Units.pr(1013)), Units.dec.pr() + 1)) + ' / 3 ' + esc(t('hShort')) + ')' : ''}`, gaugeSvg(p1, 970, 1050, 'var(--c-press)')));
+  cards.push(dcard('pressure', 'gauge', t('pressure'), `${esc(F.pr(p1, false))}<small>${esc(Units.label.pr())}</small>`, `${esc(trend)}${isNum(dp) ? ' (' + esc((dp >= 0 ? '+' : '−') + fmtN(Math.abs(Units.pr(1013 + dp) - Units.pr(1013)), Units.dec.pr() + 1)) + ' / 3 ' + esc(t('hShort')) + ')' : ''}`, gaugeSvg(p1, 970, 1050, 'var(--c-press)')));
   const vis = H.vis[i0];
-  cards.push(dcard('eye', t('visibility'), `${esc(F.d(vis, false))}<small>${esc(Units.label.d())}</small>`, esc(visCat(vis)), hbar(isNum(vis) ? Math.log10(1 + vis / 100) / Math.log10(1 + 300) : 0, 'var(--c-cloud)')));
+  cards.push(dcard('vis', 'eye', t('visibility'), `${esc(F.d(vis, false))}<small>${esc(Units.label.d())}</small>`, esc(visCat(vis)), hbar(isNum(vis) ? Math.log10(1 + vis / 100) / Math.log10(1 + 300) : 0, 'var(--c-cloud)')));
   const next24 = sumOf(pick(H.precip, range(i0 + 1, Math.min(H.t.length, i0 + 25)))), last24 = sumOf(pick(H.precip, range(Math.max(0, i0 - 23), i0 + 1)));
-  cards.push(dcard('umbrella', t('precipitation'), esc(F.p(next24 ?? 0)), `${esc(t('next24'))}<br>${esc(t('last24', { v: F.p(last24 ?? 0) }))}`, hbar((next24 || 0) / 25, 'var(--c-rain)')));
+  cards.push(dcard('precip', 'umbrella', t('precipitation'), esc(F.p(next24 ?? 0)), `${esc(t('next24'))}<br>${esc(t('last24', { v: F.p(last24 ?? 0) }))}`, hbar((next24 || 0) / 25, 'var(--c-rain)')));
   if (App.aq && App.aq.cur) {
     const v = S.aqi === 'us' ? App.aq.cur.us : App.aq.cur.eu, cat = aqiCat(v, S.aqi), mp = mainPollutant(App.aq.cur);
-    cards.push(dcard('leaf', t('airQuality'), `${esc(fmtN(v, 0))}<small>${esc(S.aqi === 'us' ? 'US AQI' : 'EAQI')}</small>`, `<span class="pill" style="background:${cat.c};color:${inkOn(cat.c)}">${esc(cat.k)}</span>${mp ? '<br>' + esc(t('mainPoll', { p: POLL_NAMES[mp.k] })) : ''}`, gradBar(isNum(v) ? v / (S.aqi === 'us' ? 300 : 100) : null, S.aqi === 'us' ? 'linear-gradient(90deg,#4aa857,#d9b82a 33%,#e8862c 50%,#d43e2a 66%,#8e3fa6 85%,#7a1f32)' : 'linear-gradient(90deg,#4aa857,#93bf3a 20%,#d9b82a 40%,#e8862c 60%,#d43e2a 80%,#8e2d6e)'), 'data-open="aq"'));
-  } else if (App.aqState === 'loading') cards.push(dcard('leaf', t('airQuality'), '…', esc(t('loadingShort'))));
+    cards.push(dcard('aq', 'leaf', t('airQuality'), `${esc(fmtN(v, 0))}<small>${esc(S.aqi === 'us' ? 'US AQI' : 'EAQI')}</small>`, `<span class="pill" style="background:${cat.c};color:${inkOn(cat.c)}">${esc(cat.k)}</span>${mp ? '<br>' + esc(t('mainPoll', { p: POLL_NAMES[mp.k] })) : ''}`, gradBar(isNum(v) ? v / (S.aqi === 'us' ? 300 : 100) : null, S.aqi === 'us' ? 'linear-gradient(90deg,#4aa857,#d9b82a 33%,#e8862c 50%,#d43e2a 66%,#8e3fa6 85%,#7a1f32)' : 'linear-gradient(90deg,#4aa857,#93bf3a 20%,#d9b82a 40%,#e8862c 60%,#d43e2a 80%,#8e2d6e)'), 'data-open="aq"'));
+  } else if (App.aqState === 'loading') cards.push(dcard('aq', 'leaf', t('airQuality'), '…', esc(t('loadingShort'))));
   const ill = Astro.moonIllum(now), mt = Astro.moonTimes(TZ.dayStart(now), o.lat, o.lon);
-  cards.push(dcard('moon', t('moon'), esc(t(moonPhaseKey(ill.phase))), `${esc(t('illum', { v: fmtPct(ill.fraction * 100) }))}<br>${mt.rise ? esc(t('moonrise')) + ' ' + esc(fmtTime(mt.rise)) : ''}${mt.rise && mt.set ? ' · ' : ''}${mt.set ? esc(t('moonset')) + ' ' + esc(fmtTime(mt.set)) : ''}${mt.alwaysUp ? esc(t('moonUp')) : ''}${mt.alwaysDown ? esc(t('moonDown')) : ''}`, `<span class="row2">${moonSvg(ill.fraction, ill.phase, 46, o.lat < 0)}</span>`, '', 'txt'));
+  cards.push(dcard('moon', 'moon', t('moon'), esc(t(moonPhaseKey(ill.phase))), `${esc(t('illum', { v: fmtPct(ill.fraction * 100) }))}<br>${mt.rise ? esc(t('moonrise')) + ' ' + esc(fmtTime(mt.rise)) : ''}${mt.rise && mt.set ? ' · ' : ''}${mt.set ? esc(t('moonset')) + ' ' + esc(fmtTime(mt.set)) : ''}${mt.alwaysUp ? esc(t('moonUp')) : ''}${mt.alwaysDown ? esc(t('moonDown')) : ''}`, `<span class="row2">${moonSvg(ill.fraction, ill.phase, 46, o.lat < 0)}</span>`, '', 'txt'));
   if (App.marine) {
     const m = App.marine, j = Math.max(0, m.t.findIndex(x => x > now) - 1), today = m.d.t.findIndex(x => TZ.parts(x + 6 * HOUR).key === TZ.parts(now).key);
-    cards.push(dcard('wave', t('sea'), `${esc(F.wv(m.wave[j], false))}<small>${esc(Units.label.ht())}</small>`, `${esc(t('waves'))} · ${esc(t('periodS', { v: fmtN(m.wavePer[j], 0) }))} · ${esc(compass(m.waveDir[j]))}<br>${esc(t('seaTemp'))}: ${esc(F.t1(m.sst[j]))}${today >= 0 && isNum(m.d.hmax[today]) ? ' · ' + esc(t('todayMax', { v: F.wv(m.d.hmax[today]) })) : ''}`, hbar((m.wave[j] || 0) / 4, 'var(--c-rain)'), 'data-open="marine"'));
+    cards.push(dcard('sea', 'wave', t('sea'), `${esc(F.wv(m.wave[j], false))}<small>${esc(Units.label.ht())}</small>`, `${esc(t('waves'))} · ${esc(t('periodS', { v: fmtN(m.wavePer[j], 0) }))} · ${esc(compass(m.waveDir[j]))}<br>${esc(t('seaTemp'))}: ${esc(F.t1(m.sst[j]))}${today >= 0 && isNum(m.d.hmax[today]) ? ' · ' + esc(t('todayMax', { v: F.wv(m.d.hmax[today]) })) : ''}`, hbar((m.wave[j] || 0) / 4, 'var(--c-rain)'), 'data-open="marine"'));
   }
   const cl = [[t('cHigh'), H.cloudH[i0]], [t('cMid'), H.cloudM[i0]], [t('cLow'), H.cloudL[i0]]];
-  cards.push(dcard('cloud', t('clouds'), esc(fmtPct(c.cloud ?? H.cloud[i0])), '', hasData(cl.map(x => x[1])) ? `<div class="clbars">${cl.map(([k, v]) => `<div><span>${esc(k)}</span>${hbar((v || 0) / 100, 'var(--c-cloud)')}<span>${esc(fmtPct(v))}</span></div>`).join('')}</div>` : ''));
-  $('#details').innerHTML = `<div class="dgrid">${cards.join('')}</div>`;
+  cards.push(dcard('clouds', 'cloud', t('clouds'), esc(fmtPct(c.cloud ?? H.cloud[i0])), '', hasData(cl.map(x => x[1])) ? `<div class="clbars">${cl.map(([k, v]) => `<div><span>${esc(k)}</span>${hbar((v || 0) / 100, 'var(--c-cloud)')}<span>${esc(fmtPct(v))}</span></div>`).join('')}</div>` : ''));
+  const ord = Layout.tileOrder(); cards.sort((a, b) => ord.indexOf(a.k) - ord.indexOf(b.k));
+  $('#details').innerHTML = `<div class="dgrid">${cards.map(c => c.html).join('')}</div>`;
 }
 
 function renderActivities() {

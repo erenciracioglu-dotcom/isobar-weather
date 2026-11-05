@@ -159,9 +159,9 @@ svg.i.fill{fill:currentColor}
 /* ---------- layout ---------- */
 .basic-grid{display:grid;gap:14px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
-/* equal column bottoms: the last card of each column takes the leftover height */
-#daily{flex:1 1 auto;display:flex;flex-direction:column}
-#activities{flex:1 1 auto;display:flex;flex-direction:column}
+/* equal column bottoms: the 15-day card or the activity planner takes the leftover height when it ends its column */
+#daily,#activities{display:flex;flex-direction:column}
+.col>#daily:not(:has(~ :not([hidden]))),.col>#activities:not(:has(~ :not([hidden]))){flex:1 1 auto}
 @media (min-width:980px){.basic-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0;box-shadow:var(--shadow);position:relative}
 /* full-screen cards */
@@ -183,6 +183,29 @@ html.fs-open,html.fs-open body{overflow:hidden}
 .card-h{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;margin-bottom:12px;flex-wrap:wrap}
 .card-t{margin:0;font:700 12px/1.2 var(--font-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:7px}
 .card-t svg.i{width:16px;height:16px}
+/* ---------- moving cards: drag by the title (touch: press and hold first) ---------- */
+:root{--grip:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 14'%3E%3Cg fill='%23000'%3E%3Ccircle cx='2' cy='2' r='1.4'/%3E%3Ccircle cx='6' cy='2' r='1.4'/%3E%3Ccircle cx='2' cy='7' r='1.4'/%3E%3Ccircle cx='6' cy='7' r='1.4'/%3E%3Ccircle cx='2' cy='12' r='1.4'/%3E%3Ccircle cx='6' cy='12' r='1.4'/%3E%3C/g%3E%3C/svg%3E")}
+.card.movable>.card-h{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.card.movable>.card-h>.card-t{position:relative}
+.card.movable>.card-h>.card-t::before{content:'';position:absolute;left:-13px;top:50%;width:8px;height:14px;margin-top:-7px;background:currentColor;-webkit-mask:var(--grip) center/8px 14px no-repeat;mask:var(--grip) center/8px 14px no-repeat;opacity:0;transition:opacity .15s ease}
+@media (hover:hover){.card.movable:hover>.card-h>.card-t::before{opacity:.45}.card.movable>.card-h:hover>.card-t::before{opacity:.95}}
+.card.movable.is-full>.card-h{cursor:auto}
+.card.movable.is-full>.card-h>.card-t::before{display:none}
+#details .dc>.h3{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.card-dragging,html.card-dragging *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
+html.drag-mouse .card>*,html.drag-mouse #details .dc>*{pointer-events:none}
+html.card-dragging .card.movable>.card-h>.card-t::before{opacity:0}
+.drag-src{opacity:.4;outline:2px dashed var(--accent-fill);outline-offset:3px}
+.drag-ghost{position:fixed;left:0;top:0;z-index:96;pointer-events:none;display:flex;align-items:center;gap:7px;max-width:min(340px,calc(100vw - 24px));padding:10px 14px 10px 11px;border-radius:12px;background:var(--surface);border:1px solid var(--line-2);box-shadow:0 16px 34px -10px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.12);font:700 12px/1.2 var(--font-body);letter-spacing:.09em;text-transform:uppercase;color:var(--text);white-space:nowrap;overflow:hidden}
+.drag-ghost::before{content:'';flex:none;width:8px;height:14px;background:var(--muted);-webkit-mask:var(--grip) center/8px 14px no-repeat;mask:var(--grip) center/8px 14px no-repeat}
+.drag-ghost svg.i{width:16px;height:16px;flex:none}
+.drop-line{position:fixed;z-index:95;pointer-events:none;border-radius:3px;background:var(--accent-fill);box-shadow:0 0 0 3px var(--accent-soft)}
+.drop-line::before,.drop-line::after{content:'';position:absolute;width:10px;height:10px;border-radius:50%;background:var(--accent-fill);top:50%;margin-top:-5px}
+.drop-line::before{left:-5px}
+.drop-line::after{right:-5px}
+.drop-line.v::before,.drop-line.v::after{left:50%;right:auto;margin:0 0 0 -5px}
+.drop-line.v::before{top:-5px}
+.drop-line.v::after{top:auto;bottom:-5px}
 .card-sub{margin:-6px 0 12px;font-size:13px;color:var(--text-2)}
 .skel{height:120px;border-radius:12px;background:linear-gradient(90deg,var(--surface-2),var(--surface-3),var(--surface-2));background-size:200% 100%;animation:sk 1.4s ease-in-out infinite}
 @keyframes sk{from{background-position:100% 0}to{background-position:-100% 0}}
@@ -356,7 +379,7 @@ button.dc:hover{border-color:var(--line-2)}
 
 /* ---------- advanced ---------- */
 .adv-grid{display:grid;gap:14px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
-@media (min-width:980px){.adv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.span2{grid-column:1/-1}}
+@media (min-width:980px){.adv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.span2,.adv-grid>.solo{grid-column:1/-1}}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 .fld{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:700}
 select{-webkit-appearance:none;appearance:none;background:var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237f92a3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center/13px;border:1px solid var(--line);border-radius:10px;padding:7px 30px 7px 10px;color:var(--text);font-weight:700;font-size:13px;max-width:100%}

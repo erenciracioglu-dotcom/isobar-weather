@@ -273,7 +273,7 @@ class Router:
         host = u.netloc
         self.calls.append(host + u.path)
         J = lambda obj, status=200: route.fulfill(status=status, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(obj))
-        if host in ('127.0.0.1:8765', 'localhost:8765'): return route.continue_()
+        if u.hostname in ('127.0.0.1', 'localhost'): return route.continue_()   # the local test server, any port
         if 'all' in self.fail and host not in ('fonts.googleapis.com', 'fonts.gstatic.com'): return route.abort('internetdisconnected')
         if host == 'fonts.googleapis.com':
             css = '\n'.join([

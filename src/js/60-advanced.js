@@ -23,6 +23,7 @@ function ensureAdvSkeleton() {
     <section class="card" id="advClimate"></section>
     <section class="card span2" id="advTable"></section>
     <section class="card span2" id="advSources"></section></div>`;
+  Layout.apply('adv');
   Lazy.observe();
 }
 function renderAdvanced() {

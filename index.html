@@ -181,9 +181,9 @@ svg.i.fill{fill:currentColor}
 /* ---------- layout ---------- */
 .basic-grid{display:grid;gap:14px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
-/* equal column bottoms: the last card of each column takes the leftover height */
-#daily{flex:1 1 auto;display:flex;flex-direction:column}
-#activities{flex:1 1 auto;display:flex;flex-direction:column}
+/* equal column bottoms: the 15-day card or the activity planner takes the leftover height when it ends its column */
+#daily,#activities{display:flex;flex-direction:column}
+.col>#daily:not(:has(~ :not([hidden]))),.col>#activities:not(:has(~ :not([hidden]))){flex:1 1 auto}
 @media (min-width:980px){.basic-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0;box-shadow:var(--shadow);position:relative}
 /* full-screen cards */
@@ -205,6 +205,29 @@ html.fs-open,html.fs-open body{overflow:hidden}
 .card-h{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;margin-bottom:12px;flex-wrap:wrap}
 .card-t{margin:0;font:700 12px/1.2 var(--font-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:7px}
 .card-t svg.i{width:16px;height:16px}
+/* ---------- moving cards: drag by the title (touch: press and hold first) ---------- */
+:root{--grip:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 14'%3E%3Cg fill='%23000'%3E%3Ccircle cx='2' cy='2' r='1.4'/%3E%3Ccircle cx='6' cy='2' r='1.4'/%3E%3Ccircle cx='2' cy='7' r='1.4'/%3E%3Ccircle cx='6' cy='7' r='1.4'/%3E%3Ccircle cx='2' cy='12' r='1.4'/%3E%3Ccircle cx='6' cy='12' r='1.4'/%3E%3C/g%3E%3C/svg%3E")}
+.card.movable>.card-h{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.card.movable>.card-h>.card-t{position:relative}
+.card.movable>.card-h>.card-t::before{content:'';position:absolute;left:-13px;top:50%;width:8px;height:14px;margin-top:-7px;background:currentColor;-webkit-mask:var(--grip) center/8px 14px no-repeat;mask:var(--grip) center/8px 14px no-repeat;opacity:0;transition:opacity .15s ease}
+@media (hover:hover){.card.movable:hover>.card-h>.card-t::before{opacity:.45}.card.movable>.card-h:hover>.card-t::before{opacity:.95}}
+.card.movable.is-full>.card-h{cursor:auto}
+.card.movable.is-full>.card-h>.card-t::before{display:none}
+#details .dc>.h3{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.card-dragging,html.card-dragging *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
+html.drag-mouse .card>*,html.drag-mouse #details .dc>*{pointer-events:none}
+html.card-dragging .card.movable>.card-h>.card-t::before{opacity:0}
+.drag-src{opacity:.4;outline:2px dashed var(--accent-fill);outline-offset:3px}
+.drag-ghost{position:fixed;left:0;top:0;z-index:96;pointer-events:none;display:flex;align-items:center;gap:7px;max-width:min(340px,calc(100vw - 24px));padding:10px 14px 10px 11px;border-radius:12px;background:var(--surface);border:1px solid var(--line-2);box-shadow:0 16px 34px -10px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.12);font:700 12px/1.2 var(--font-body);letter-spacing:.09em;text-transform:uppercase;color:var(--text);white-space:nowrap;overflow:hidden}
+.drag-ghost::before{content:'';flex:none;width:8px;height:14px;background:var(--muted);-webkit-mask:var(--grip) center/8px 14px no-repeat;mask:var(--grip) center/8px 14px no-repeat}
+.drag-ghost svg.i{width:16px;height:16px;flex:none}
+.drop-line{position:fixed;z-index:95;pointer-events:none;border-radius:3px;background:var(--accent-fill);box-shadow:0 0 0 3px var(--accent-soft)}
+.drop-line::before,.drop-line::after{content:'';position:absolute;width:10px;height:10px;border-radius:50%;background:var(--accent-fill);top:50%;margin-top:-5px}
+.drop-line::before{left:-5px}
+.drop-line::after{right:-5px}
+.drop-line.v::before,.drop-line.v::after{left:50%;right:auto;margin:0 0 0 -5px}
+.drop-line.v::before{top:-5px}
+.drop-line.v::after{top:auto;bottom:-5px}
 .card-sub{margin:-6px 0 12px;font-size:13px;color:var(--text-2)}
 .skel{height:120px;border-radius:12px;background:linear-gradient(90deg,var(--surface-2),var(--surface-3),var(--surface-2));background-size:200% 100%;animation:sk 1.4s ease-in-out infinite}
 @keyframes sk{from{background-position:100% 0}to{background-position:-100% 0}}
@@ -378,7 +401,7 @@ button.dc:hover{border-color:var(--line-2)}
 
 /* ---------- advanced ---------- */
 .adv-grid{display:grid;gap:14px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
-@media (min-width:980px){.adv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.span2{grid-column:1/-1}}
+@media (min-width:980px){.adv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.span2,.adv-grid>.solo{grid-column:1/-1}}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 .fld{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:700}
 select{-webkit-appearance:none;appearance:none;background:var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237f92a3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center/13px;border:1px solid var(--line);border-radius:10px;padding:7px 30px 7px 10px;color:var(--text);font-weight:700;font-size:13px;max-width:100%}
@@ -1333,6 +1356,8 @@ en: {
   actNote_camping: 'Scores the best 12 hours between 18:00 and 09:00: dry, light wind, a night neither too cold nor too warm. One rainy or stormy hour halves the score.',
   scrollLeft: 'Scroll left', scrollRight: 'Scroll right',
   fsEnter: 'Full screen', fsExit: 'Exit full screen',
+  layoutLbl: 'Card layout', layoutSub: 'Drag a card, or a detail tile, by its title to move it. On a phone, press and hold the title, then drag.', layoutReset: 'Reset',
+  layoutResetDone: 'The cards are back in their original places', layoutTip: 'New layout saved. You can go back to the original one in Settings.',
   autoGridLbl: 'Update the map area automatically', autoGridSub: 'After you zoom or pan, the heatmap loads for the new area by itself; when off, use the "Load this area" button',
   fadeLbl: 'Heatmap transparency', fadeSub: 'How see-through the colour layer on the map is; raise it to see the base map better',
   playSpeed: 'Map playback speed', playSpeedSub: 'How long each frame stays on screen when you press play on the map',
@@ -1489,6 +1514,8 @@ tr: {
   actNote_camping: 'Akşam 18:00 ile sabah 09:00 arasındaki en iyi 12 saati puanlar: kuru, rüzgârı hafif, gecesi ne çok soğuk ne çok sıcak. Tek bir yağmurlu ya da fırtınalı saat puanı yarıya düşürür.',
   scrollLeft: 'Sola kaydır', scrollRight: 'Sağa kaydır',
   fsEnter: 'Tam ekran', fsExit: 'Tam ekrandan çık',
+  layoutLbl: 'Kart düzeni', layoutSub: 'Bir kartı ya da ayrıntı kutusunu başlığından tutup sürükleyerek taşıyın. Telefonda başlığa basılı tutun, sonra sürükleyin.', layoutReset: 'Sıfırla',
+  layoutResetDone: 'Kartlar ilk yerlerine döndü', layoutTip: 'Yeni düzen kaydedildi. Ayarlar\'dan ilk düzene dönebilirsiniz.',
   autoGridLbl: 'Harita alanını otomatik güncelle', autoGridSub: 'Yakınlaştırıp uzaklaştırınca ya da kaydırınca ısı haritası yeni alana kendiliğinden uygulanır; kapalıyken "Bu alanı yükle" tuşu çıkar',
   fadeLbl: 'Isı haritası saydamlığı', fadeSub: 'Haritadaki renk katmanının ne kadar saydam olacağı; altlığı daha iyi görmek için artırın',
   playSpeed: 'Harita oynatma hızı', playSpeedSub: 'Haritada oynat tuşuna basınca her karenin ekranda kalma süresi',
@@ -1659,7 +1686,8 @@ const DEFAULTS = {
   units: { temp: 'C', wind: 'kmh', precip: 'mm', pressure: 'hPa', dist: 'km', time: '24' },
   aqi: 'eu', theme: 'auto', lang: 'tr', anim: true, mode: 'basic',
   hourStep: 1, dailyView: 'daily', activity: 'running', heatmap: 'temp',
-  adv: { range: '7d', step: 1, model: 'best_match', panels: ['temp', 'precip', 'wind'], layer: 'temp', base: 'auto', particles: true, labels: true, scale: 'local', grey: false, cmpVar: 'temp', playMs: 1500, fade: 30, autoGrid: true }
+  adv: { range: '7d', step: 1, model: 'best_match', panels: ['temp', 'precip', 'wind'], layer: 'temp', base: 'auto', particles: true, labels: true, scale: 'local', grey: false, cmpVar: 'temp', playMs: 1500, fade: 30, autoGrid: true },
+  layout: { basic: null, adv: null, tiles: null }   /* card and tile order the user dragged into place; null = default (see Layout) */
 };
 /* time per frame when the map plays (ms), chosen in Settings */
 const PLAY_STEPS = [300, 500, 700, 1000, 1500, 2000, 3000, 4000, 5000];
@@ -1920,6 +1948,7 @@ const UI = {
   shrink: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5',
   chevR: 'M9 6l6 6-6 6',
   refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
+  reset: 'M4 11a8 8 0 1 1 2.3 5.7M4 4v7h7',
   sliders: 'M4 7h9M17 7h3M15 4.5v5M4 17h3M11 17h9M9 14.5v5',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4',
   locate: 'M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM12 2v3M12 19v3M2 12h3M19 12h3M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
@@ -3415,46 +3444,48 @@ function gaugeSvg(v, min, max, color) {
 }
 const hbar = (f, color) => `<div class="hbar"><i style="width:${(clamp(f, 0, 1) * 100).toFixed(1)}%;background:${color}"></i></div>`;
 const gradBar = (f, grad) => `<div class="gbar" style="background:${grad}">${isNum(f) ? `<b style="left:${(clamp(f, 0, 1) * 100).toFixed(1)}%"></b>` : ''}</div>`;
-function dcard(icon, title, big, sub, viz = '', attrs = '', bigCls = '') {
+/* a detail tile; k names it for the order the user can drag the tiles into */
+function dcard(k, icon, title, big, sub, viz = '', attrs = '', bigCls = '') {
   const tag = attrs ? 'button' : 'article';
-  return `<${tag} class="dc"${attrs ? ' type="button" ' + attrs : ''}><span class="h3">${ui(icon)}${esc(title)}</span><span class="big${bigCls ? ' ' + bigCls : ''}">${big}</span>${sub ? `<span class="sub">${sub}</span>` : ''}${viz ? `<span class="viz">${viz}</span>` : ''}</${tag}>`;
+  return { k, html: `<${tag} class="dc" data-k="${k}"${attrs ? ' type="button" ' + attrs : ''}><span class="h3">${ui(icon)}${esc(title)}</span><span class="big${bigCls ? ' ' + bigCls : ''}">${big}</span>${sub ? `<span class="sub">${sub}</span>` : ''}${viz ? `<span class="viz">${viz}</span>` : ''}</${tag}>` };
 }
 function renderDetails() {
   const o = App.data, c = curOf(o), H = o.h, D = o.d, i0 = hourIdx(o), di = dayIdx(o), now = Date.now(), cards = [];
   const diff = isNum(c.feels) && isNum(c.temp) ? c.feels - c.temp : 0;
-  cards.push(dcard('thermo', t('feelsLikeT'), esc(F.t(c.feels)), esc(diff <= -2 ? t('feelsWind') : diff >= 2 ? t('feelsHumid') : t('feelsSame')) + `<br>${esc(t('wetBulb'))}: ${esc(F.t1(H.wetbulb[i0]))}`, hbar((Units.t(c.feels) - Units.t(-20)) / (Units.t(45) - Units.t(-20)), rgbCss(scaleRGB('temp', c.feels)))));
+  cards.push(dcard('feels', 'thermo', t('feelsLikeT'), esc(F.t(c.feels)), esc(diff <= -2 ? t('feelsWind') : diff >= 2 ? t('feelsHumid') : t('feelsSame')) + `<br>${esc(t('wetBulb'))}: ${esc(F.t1(H.wetbulb[i0]))}`, hbar((Units.t(c.feels) - Units.t(-20)) / (Units.t(45) - Units.t(-20)), rgbCss(scaleRGB('temp', c.feels)))));
   const b = isNum(c.ws) ? bft(c.ws) : null;
-  cards.push(dcard('wind', t('wind'), `${esc(F.w(c.ws, false))}<small>${esc(Units.label.w())}</small>`, `${esc(t('fromDir', { d: compass(c.wd), deg: fmtN(c.wd, 0) }))}<br>${esc(t('gustsV', { v: F.w(c.wg) }))}${isNum(b) ? ' · ' + esc(t('bft' + b)) : ''}${LANG === 'tr' && isNum(c.wd) ? '<br>' + esc(trWind(c.wd)) : ''}`, `<div class="row2">${compassSvg(c.wd)}</div>`));
-  cards.push(dcard('drop', t('humidity'), esc(fmtPct(c.rh)), `${esc(t('dewPoint'))}: ${esc(F.t(c.dew ?? H.dew[i0]))}<br>${esc(dewComfort(c.dew ?? H.dew[i0]))}`, hbar((c.rh || 0) / 100, 'var(--c-rh)')));
+  cards.push(dcard('wind', 'wind', t('wind'), `${esc(F.w(c.ws, false))}<small>${esc(Units.label.w())}</small>`, `${esc(t('fromDir', { d: compass(c.wd), deg: fmtN(c.wd, 0) }))}<br>${esc(t('gustsV', { v: F.w(c.wg) }))}${isNum(b) ? ' · ' + esc(t('bft' + b)) : ''}${LANG === 'tr' && isNum(c.wd) ? '<br>' + esc(trWind(c.wd)) : ''}`, `<div class="row2">${compassSvg(c.wd)}</div>`));
+  cards.push(dcard('humidity', 'drop', t('humidity'), esc(fmtPct(c.rh)), `${esc(t('dewPoint'))}: ${esc(F.t(c.dew ?? H.dew[i0]))}<br>${esc(dewComfort(c.dew ?? H.dew[i0]))}`, hbar((c.rh || 0) / 100, 'var(--c-rh)')));
   const uvNow = H.uv[i0], uvc = uvCat(D.uvMax[di]);
   const uvHours = dayHours(o, D.t[di]).filter(j => isNum(H.uv[j]) && H.uv[j] >= 3);
   const uvTxt = uvHours.length ? t('uvProtect', { a: fmtTime(H.t[uvHours[0]] - HOUR), b: fmtTime(H.t[uvHours[uvHours.length - 1]]) }) : t('uvNone');
-  cards.push(dcard('sun', t('uv'), `${esc(fmtN(uvNow, 0))}<small>${esc(uvCat(uvNow).k)}</small>`, `${esc(t('todayMax', { v: fmtN(D.uvMax[di], 0) }))} · ${esc(uvc.k)}<br>${esc(uvTxt)}`, gradBar((uvNow || 0) / 12, 'linear-gradient(90deg,#3a9d50,#c9a400 30%,#e8741c 55%,#d43a2b 75%,#9b3fb5)')));
+  cards.push(dcard('uv', 'sun', t('uv'), `${esc(fmtN(uvNow, 0))}<small>${esc(uvCat(uvNow).k)}</small>`, `${esc(t('todayMax', { v: fmtN(D.uvMax[di], 0) }))} · ${esc(uvc.k)}<br>${esc(uvTxt)}`, gradBar((uvNow || 0) / 12, 'linear-gradient(90deg,#3a9d50,#c9a400 30%,#e8741c 55%,#d43a2b 75%,#9b3fb5)')));
   const rise = D.sunrise[di], set = D.sunset[di], dl = D.daylight[di], dlPrev = D.daylight[di - 1];
   const delta = isNum(dl) && isNum(dlPrev) ? Math.round(dl - dlPrev) : null;
   const deltaTxt = isNum(delta) ? t('dlChange', { v: (delta >= 0 ? '+' : '−') + (Math.abs(delta) >= 60 ? Math.floor(Math.abs(delta) / 60) + ' ' + t('minShort') + ' ' : '') + (Math.abs(delta) % 60) + ' s' }) : '';
   const nextIsSet = isNum(set) && now < set && isNum(rise) && now > rise;
-  cards.push(dcard('sun', nextIsSet ? t('sunset') : t('sunrise'), esc(nextIsSet ? fmtTime(set) : (isNum(rise) && now < rise ? fmtTime(rise) : (isNum(D.sunrise[di + 1]) ? fmtTime(D.sunrise[di + 1]) : '–'))), `${esc(nextIsSet ? t('sunrise') : t('sunset'))}: ${esc(nextIsSet ? fmtTime(rise) : (isNum(set) ? fmtTime(set) : '–'))}<br>${esc(t('daylight'))}: ${esc(fmtDur(dl))}${deltaTxt ? ' · ' + esc(deltaTxt) : ''}`, sunArcSvg(rise, set, now)));
+  cards.push(dcard('sun', 'sun', nextIsSet ? t('sunset') : t('sunrise'), esc(nextIsSet ? fmtTime(set) : (isNum(rise) && now < rise ? fmtTime(rise) : (isNum(D.sunrise[di + 1]) ? fmtTime(D.sunrise[di + 1]) : '–'))), `${esc(nextIsSet ? t('sunrise') : t('sunset'))}: ${esc(nextIsSet ? fmtTime(rise) : (isNum(set) ? fmtTime(set) : '–'))}<br>${esc(t('daylight'))}: ${esc(fmtDur(dl))}${deltaTxt ? ' · ' + esc(deltaTxt) : ''}`, sunArcSvg(rise, set, now)));
   const p0 = H.pmsl[Math.max(0, i0 - 3)], p1 = isNum(c.pmsl) ? c.pmsl : H.pmsl[i0], dp = isNum(p0) && isNum(p1) ? p1 - p0 : null;
   const trend = !isNum(dp) ? '' : dp > 1 ? t('pRising') : dp < -1 ? t('pFalling') : t('pSteady');
-  cards.push(dcard('gauge', t('pressure'), `${esc(F.pr(p1, false))}<small>${esc(Units.label.pr())}</small>`, `${esc(trend)}${isNum(dp) ? ' (' + esc((dp >= 0 ? '+' : '−') + fmtN(Math.abs(Units.pr(1013 + dp) - Units.pr(1013)), Units.dec.pr() + 1)) + ' / 3 ' + esc(t('hShort')) + ')' : ''}`, gaugeSvg(p1, 970, 1050, 'var(--c-press)')));
+  cards.push(dcard('pressure', 'gauge', t('pressure'), `${esc(F.pr(p1, false))}<small>${esc(Units.label.pr())}</small>`, `${esc(trend)}${isNum(dp) ? ' (' + esc((dp >= 0 ? '+' : '−') + fmtN(Math.abs(Units.pr(1013 + dp) - Units.pr(1013)), Units.dec.pr() + 1)) + ' / 3 ' + esc(t('hShort')) + ')' : ''}`, gaugeSvg(p1, 970, 1050, 'var(--c-press)')));
   const vis = H.vis[i0];
-  cards.push(dcard('eye', t('visibility'), `${esc(F.d(vis, false))}<small>${esc(Units.label.d())}</small>`, esc(visCat(vis)), hbar(isNum(vis) ? Math.log10(1 + vis / 100) / Math.log10(1 + 300) : 0, 'var(--c-cloud)')));
+  cards.push(dcard('vis', 'eye', t('visibility'), `${esc(F.d(vis, false))}<small>${esc(Units.label.d())}</small>`, esc(visCat(vis)), hbar(isNum(vis) ? Math.log10(1 + vis / 100) / Math.log10(1 + 300) : 0, 'var(--c-cloud)')));
   const next24 = sumOf(pick(H.precip, range(i0 + 1, Math.min(H.t.length, i0 + 25)))), last24 = sumOf(pick(H.precip, range(Math.max(0, i0 - 23), i0 + 1)));
-  cards.push(dcard('umbrella', t('precipitation'), esc(F.p(next24 ?? 0)), `${esc(t('next24'))}<br>${esc(t('last24', { v: F.p(last24 ?? 0) }))}`, hbar((next24 || 0) / 25, 'var(--c-rain)')));
+  cards.push(dcard('precip', 'umbrella', t('precipitation'), esc(F.p(next24 ?? 0)), `${esc(t('next24'))}<br>${esc(t('last24', { v: F.p(last24 ?? 0) }))}`, hbar((next24 || 0) / 25, 'var(--c-rain)')));
   if (App.aq && App.aq.cur) {
     const v = S.aqi === 'us' ? App.aq.cur.us : App.aq.cur.eu, cat = aqiCat(v, S.aqi), mp = mainPollutant(App.aq.cur);
-    cards.push(dcard('leaf', t('airQuality'), `${esc(fmtN(v, 0))}<small>${esc(S.aqi === 'us' ? 'US AQI' : 'EAQI')}</small>`, `<span class="pill" style="background:${cat.c};color:${inkOn(cat.c)}">${esc(cat.k)}</span>${mp ? '<br>' + esc(t('mainPoll', { p: POLL_NAMES[mp.k] })) : ''}`, gradBar(isNum(v) ? v / (S.aqi === 'us' ? 300 : 100) : null, S.aqi === 'us' ? 'linear-gradient(90deg,#4aa857,#d9b82a 33%,#e8862c 50%,#d43e2a 66%,#8e3fa6 85%,#7a1f32)' : 'linear-gradient(90deg,#4aa857,#93bf3a 20%,#d9b82a 40%,#e8862c 60%,#d43e2a 80%,#8e2d6e)'), 'data-open="aq"'));
-  } else if (App.aqState === 'loading') cards.push(dcard('leaf', t('airQuality'), '…', esc(t('loadingShort'))));
+    cards.push(dcard('aq', 'leaf', t('airQuality'), `${esc(fmtN(v, 0))}<small>${esc(S.aqi === 'us' ? 'US AQI' : 'EAQI')}</small>`, `<span class="pill" style="background:${cat.c};color:${inkOn(cat.c)}">${esc(cat.k)}</span>${mp ? '<br>' + esc(t('mainPoll', { p: POLL_NAMES[mp.k] })) : ''}`, gradBar(isNum(v) ? v / (S.aqi === 'us' ? 300 : 100) : null, S.aqi === 'us' ? 'linear-gradient(90deg,#4aa857,#d9b82a 33%,#e8862c 50%,#d43e2a 66%,#8e3fa6 85%,#7a1f32)' : 'linear-gradient(90deg,#4aa857,#93bf3a 20%,#d9b82a 40%,#e8862c 60%,#d43e2a 80%,#8e2d6e)'), 'data-open="aq"'));
+  } else if (App.aqState === 'loading') cards.push(dcard('aq', 'leaf', t('airQuality'), '…', esc(t('loadingShort'))));
   const ill = Astro.moonIllum(now), mt = Astro.moonTimes(TZ.dayStart(now), o.lat, o.lon);
-  cards.push(dcard('moon', t('moon'), esc(t(moonPhaseKey(ill.phase))), `${esc(t('illum', { v: fmtPct(ill.fraction * 100) }))}<br>${mt.rise ? esc(t('moonrise')) + ' ' + esc(fmtTime(mt.rise)) : ''}${mt.rise && mt.set ? ' · ' : ''}${mt.set ? esc(t('moonset')) + ' ' + esc(fmtTime(mt.set)) : ''}${mt.alwaysUp ? esc(t('moonUp')) : ''}${mt.alwaysDown ? esc(t('moonDown')) : ''}`, `<span class="row2">${moonSvg(ill.fraction, ill.phase, 46, o.lat < 0)}</span>`, '', 'txt'));
+  cards.push(dcard('moon', 'moon', t('moon'), esc(t(moonPhaseKey(ill.phase))), `${esc(t('illum', { v: fmtPct(ill.fraction * 100) }))}<br>${mt.rise ? esc(t('moonrise')) + ' ' + esc(fmtTime(mt.rise)) : ''}${mt.rise && mt.set ? ' · ' : ''}${mt.set ? esc(t('moonset')) + ' ' + esc(fmtTime(mt.set)) : ''}${mt.alwaysUp ? esc(t('moonUp')) : ''}${mt.alwaysDown ? esc(t('moonDown')) : ''}`, `<span class="row2">${moonSvg(ill.fraction, ill.phase, 46, o.lat < 0)}</span>`, '', 'txt'));
   if (App.marine) {
     const m = App.marine, j = Math.max(0, m.t.findIndex(x => x > now) - 1), today = m.d.t.findIndex(x => TZ.parts(x + 6 * HOUR).key === TZ.parts(now).key);
-    cards.push(dcard('wave', t('sea'), `${esc(F.wv(m.wave[j], false))}<small>${esc(Units.label.ht())}</small>`, `${esc(t('waves'))} · ${esc(t('periodS', { v: fmtN(m.wavePer[j], 0) }))} · ${esc(compass(m.waveDir[j]))}<br>${esc(t('seaTemp'))}: ${esc(F.t1(m.sst[j]))}${today >= 0 && isNum(m.d.hmax[today]) ? ' · ' + esc(t('todayMax', { v: F.wv(m.d.hmax[today]) })) : ''}`, hbar((m.wave[j] || 0) / 4, 'var(--c-rain)'), 'data-open="marine"'));
+    cards.push(dcard('sea', 'wave', t('sea'), `${esc(F.wv(m.wave[j], false))}<small>${esc(Units.label.ht())}</small>`, `${esc(t('waves'))} · ${esc(t('periodS', { v: fmtN(m.wavePer[j], 0) }))} · ${esc(compass(m.waveDir[j]))}<br>${esc(t('seaTemp'))}: ${esc(F.t1(m.sst[j]))}${today >= 0 && isNum(m.d.hmax[today]) ? ' · ' + esc(t('todayMax', { v: F.wv(m.d.hmax[today]) })) : ''}`, hbar((m.wave[j] || 0) / 4, 'var(--c-rain)'), 'data-open="marine"'));
   }
   const cl = [[t('cHigh'), H.cloudH[i0]], [t('cMid'), H.cloudM[i0]], [t('cLow'), H.cloudL[i0]]];
-  cards.push(dcard('cloud', t('clouds'), esc(fmtPct(c.cloud ?? H.cloud[i0])), '', hasData(cl.map(x => x[1])) ? `<div class="clbars">${cl.map(([k, v]) => `<div><span>${esc(k)}</span>${hbar((v || 0) / 100, 'var(--c-cloud)')}<span>${esc(fmtPct(v))}</span></div>`).join('')}</div>` : ''));
-  $('#details').innerHTML = `<div class="dgrid">${cards.join('')}</div>`;
+  cards.push(dcard('clouds', 'cloud', t('clouds'), esc(fmtPct(c.cloud ?? H.cloud[i0])), '', hasData(cl.map(x => x[1])) ? `<div class="clbars">${cl.map(([k, v]) => `<div><span>${esc(k)}</span>${hbar((v || 0) / 100, 'var(--c-cloud)')}<span>${esc(fmtPct(v))}</span></div>`).join('')}</div>` : ''));
+  const ord = Layout.tileOrder(); cards.sort((a, b) => ord.indexOf(a.k) - ord.indexOf(b.k));
+  $('#details').innerHTML = `<div class="dgrid">${cards.map(c => c.html).join('')}</div>`;
 }
 
 function renderActivities() {
@@ -3743,6 +3774,7 @@ function ensureAdvSkeleton() {
     <section class="card" id="advClimate"></section>
     <section class="card span2" id="advTable"></section>
     <section class="card span2" id="advSources"></section></div>`;
+  Layout.apply('adv');
   Lazy.observe();
 }
 function renderAdvanced() {
@@ -4822,6 +4854,278 @@ const MapView = {
 };
 
 /* =====================================================================
+   Card layout: drag a card by its title to put it somewhere else.
+   Mouse: press the title and drag. Touch: press and hold the title for a
+   moment, then drag. The detail tiles in basic mode move the same way,
+   inside their own block. Orders are saved in S.layout (null = default).
+   ===================================================================== */
+const Layout = {
+  DEF: {
+    basic: [['hourly', 'daily'], ['outlook', 'details', 'activities']],
+    adv: ['advNow', 'advMap', 'advMeteo', 'advAstro', 'advMarine', 'advModels', 'advAQ', 'advEns', 'advClimate', 'advTable', 'advSources'],
+    tiles: ['feels', 'wind', 'humidity', 'uv', 'sun', 'pressure', 'vis', 'precip', 'aq', 'moon', 'sea', 'clouds']
+  },
+  HOLD_MS: 420, LINE: 4,
+  pend: null, drag: null, dropAt: -1e9, hooked: new WeakSet(),   /* dropAt: when the last drag ended (clicks right after it are ignored) */
+
+  init() {
+    this.onMove = e => this.move(e); this.onUp = e => this.up(e); this.onCancel = e => this.cancel(e);
+    /* once a touch drag has started, the finger must not scroll the page */
+    this.onTouchMove = e => { if (this.drag && e.cancelable) e.preventDefault(); };
+    this.apply('basic');
+    const det = $('#details'); if (det) det.addEventListener('touchmove', this.onTouchMove, { passive: false });
+    document.addEventListener('pointerdown', e => this.down(e));
+    document.addEventListener('contextmenu', e => { if (this.pend || this.drag) e.preventDefault(); });
+    /* a drop must not also count as a click on whatever is under the pointer */
+    document.addEventListener('click', e => { if (performance.now() - this.dropAt < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && this.drag) { e.preventDefault(); e.stopPropagation(); this.end(false); } }, true);
+    window.addEventListener('blur', () => this.end(false));
+    window.addEventListener('scroll', () => { if (this.drag) this.track(); }, { passive: true });
+    /* cards re-render their contents; give each new title bar the touch listener */
+    new MutationObserver(list => { for (const m of list) { const c = m.target; if (c.nodeType === 1 && c.classList.contains('movable')) this.hook(c); } })
+      .observe(document.body, { childList: true, subtree: true });
+  },
+  hook(c) {
+    const h = c.querySelector(':scope > .card-h');
+    if (h && !this.hooked.has(h)) { this.hooked.add(h); h.addEventListener('touchmove', this.onTouchMove, { passive: false }); }
+  },
+
+  /* ---------- saved order ---------- */
+  merge(saved, def) {
+    const out = Array.isArray(saved) ? saved.filter((k, i, a) => typeof k === 'string' && def.includes(k) && a.indexOf(k) === i) : [];
+    def.forEach((k, i) => { if (!out.includes(k)) out.splice(Math.min(i, out.length), 0, k); });
+    return out;
+  },
+  order(kind) {
+    const L = S.layout || {}, def = this.DEF[kind];
+    if (kind !== 'basic') return this.merge(L[kind], def);
+    const all = def.flat(), seen = new Set();
+    const cols = def.map((_, i) => (Array.isArray(L.basic) && Array.isArray(L.basic[i]) ? L.basic[i] : []).filter(k => typeof k === 'string' && all.includes(k) && !seen.has(k) && seen.add(k)));
+    def.forEach((c, ci) => c.forEach((k, i) => { if (!seen.has(k)) { seen.add(k); cols[ci].splice(Math.min(i, cols[ci].length), 0, k); } }));
+    return cols;
+  },
+  tileOrder() { return this.merge(S.layout && S.layout.tiles, this.DEF.tiles); },
+  isDefault() { const L = S.layout || {}; return !L.basic && !L.adv && !L.tiles; },
+  apply(kind) {
+    if (kind === 'basic') {
+      const cols = $$('#basicView > .col'); if (cols.length !== 2) return;
+      this.order('basic').forEach((ids, i) => ids.forEach(id => { const el = document.getElementById(id); if (el) { cols[i].appendChild(el); this.mark(el); } }));
+      return;
+    }
+    const g = $('#advView .adv-grid'); if (!g) return;
+    this.order('adv').forEach(id => { const el = document.getElementById(id); if (el) { g.appendChild(el); this.mark(el); } });
+    this.pack(g);
+  },
+  mark(el) { el.classList.add('movable'); this.hook(el); },
+  /* advanced grid: a half-width card left without a neighbour takes the whole row, so no hole is left */
+  pack(g) {
+    if (!g) return;
+    let open = null;
+    for (const c of g.children) {
+      if (!c.classList.contains('card')) continue;
+      c.classList.remove('solo');
+      if (c.hidden) continue;
+      if (c.classList.contains('span2')) { if (open) open.classList.add('solo'); open = null; }
+      else open = open ? null : c;
+    }
+    if (open) open.classList.add('solo');
+  },
+  save(view) {
+    if (!S.layout) S.layout = { basic: null, adv: null, tiles: null };
+    if (view.id === 'basicView') {
+      const v = $$(':scope > .col', view).map(col => [...col.children].filter(el => el.classList.contains('movable')).map(el => el.id));
+      S.layout.basic = JSON.stringify(v) === JSON.stringify(this.DEF.basic) ? null : v;
+    } else {
+      const g = $('.adv-grid', view), v = [...g.children].filter(el => el.classList.contains('movable')).map(el => el.id);
+      S.layout.adv = v.join() === this.DEF.adv.join() ? null : v;
+    }
+    saveSettings(); this.syncReset();
+  },
+  /* tiles that are not shown right now (air quality, sea) keep their place in the saved order */
+  saveTiles(item) {
+    if (!S.layout) S.layout = { basic: null, adv: null, tiles: null };
+    const k = item.dataset.k, out = this.tileOrder().filter(x => x !== k);
+    const prev = item.previousElementSibling, next = item.nextElementSibling;
+    let i = prev && prev.dataset.k ? out.indexOf(prev.dataset.k) + 1 : next && next.dataset.k ? out.indexOf(next.dataset.k) : 0;
+    if (i < 0) i = out.length;
+    out.splice(i, 0, k);
+    S.layout.tiles = out.join() === this.DEF.tiles.join() ? null : out;
+    saveSettings(); this.syncReset();
+  },
+  reset() {
+    const before = new Map(); $$('.movable, #details .dc').forEach(el => before.set(el, el.getBoundingClientRect()));
+    S.layout = { basic: null, adv: null, tiles: null }; saveSettings();
+    this.apply('basic'); this.apply('adv');
+    const g = $('#details .dgrid');
+    if (g) this.DEF.tiles.forEach(k => { const el = g.querySelector(`:scope > [data-k="${k}"]`); if (el) g.appendChild(el); });
+    this.flip(before); this.settle();
+    this.syncReset();
+  },
+  syncReset() { const b = $('[data-act="layoutreset"]'); if (b) b.disabled = this.isDefault(); },
+
+  /* ---------- dragging ---------- */
+  down(e) {
+    if (this.pend || this.drag || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const tg = e.target; if (!(tg instanceof Element)) return;
+    let item, view;
+    const th = tg.closest('.dc > .h3');
+    if (th) {
+      item = th.parentElement;
+      if (!item.dataset.k || !item.parentElement || !item.parentElement.classList.contains('dgrid')) return;
+      view = item.closest('#basicView');
+    } else {
+      const h = tg.closest('.card-h'); if (!h) return;
+      item = h.parentElement;
+      if (!item || !item.classList.contains('movable') || !item.classList.contains('card') || item.classList.contains('is-full')) return;
+      if (tg.closest('button,a,input,select,textarea,label,summary,[role="group"],.chips-wrap')) return;
+      view = item.closest('#basicView,#advView');
+    }
+    if (!view || view.hidden || document.documentElement.classList.contains('fs-open')) return;
+    const p = this.pend = { id: e.pointerId, x: e.clientX, y: e.clientY, item, view, tile: !!th, touch: e.pointerType !== 'mouse', timer: 0 };
+    if (p.touch) p.timer = setTimeout(() => { if (this.pend === p) this.begin(p.x, p.y); }, this.HOLD_MS);
+    window.addEventListener('pointermove', this.onMove);
+    window.addEventListener('pointerup', this.onUp);
+    window.addEventListener('pointercancel', this.onCancel);
+  },
+  move(e) {
+    const d = this.drag;
+    if (d) {
+      if (e.pointerId !== d.id) return;
+      if (!d.touch && e.buttons === 0) return this.end(false);      /* the button came up outside the window */
+      d.x = e.clientX; d.y = e.clientY; this.track(); return;
+    }
+    const p = this.pend; if (!p || e.pointerId !== p.id) return;
+    const dist = Math.hypot(e.clientX - p.x, e.clientY - p.y);
+    if (p.touch) { if (dist > 10) this.end(false); }                  /* the finger is scrolling, not holding */
+    else if (dist > 6) this.begin(e.clientX, e.clientY);
+  },
+  up(e) { const a = this.drag || this.pend; if (a && e.pointerId === a.id) this.end(!!this.drag); },
+  cancel(e) { const a = this.drag || this.pend; if (a && e.pointerId === a.id) this.end(false); },
+  unlisten() {
+    window.removeEventListener('pointermove', this.onMove);
+    window.removeEventListener('pointerup', this.onUp);
+    window.removeEventListener('pointercancel', this.onCancel);
+  },
+  begin(x, y) {
+    const p = this.pend; this.pend = null; clearTimeout(p.timer);
+    if (!p.item.isConnected) return this.unlisten();
+    const src = p.tile ? p.item.querySelector(':scope > .h3') : p.item.querySelector(':scope > .card-h > .card-t');
+    const ghost = document.createElement('div'); ghost.className = 'drag-ghost'; ghost.setAttribute('aria-hidden', 'true');
+    ghost.innerHTML = src ? src.innerHTML : '';
+    const line = document.createElement('div'); line.className = 'drop-line'; line.hidden = true;
+    document.body.append(ghost, line);
+    this.drag = { id: p.id, item: p.item, view: p.view, tile: p.tile, touch: p.touch, x, y, ghost, line, gw: ghost.offsetWidth, gh: ghost.offsetHeight, target: null, raf: 0 };
+    p.item.classList.add('drag-src');
+    document.documentElement.classList.add('card-dragging');
+    if (!p.touch) document.documentElement.classList.add('drag-mouse');
+    try { const sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch (err) { /* ignore */ }
+    if (p.touch && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(10); } catch (err) { /* ignore */ } }
+    this.track(); this.loop();
+  },
+  /* ghost follows the pointer (above the finger on touch screens); the line shows where the card will land */
+  track() {
+    const d = this.drag; if (!d) return;
+    const gx = d.touch ? d.x - d.gw / 2 : d.x + 16, gy = d.touch ? d.y - d.gh - 34 : d.y + 14;
+    d.ghost.style.transform = `translate(${Math.round(clamp(gx, 6, innerWidth - d.gw - 6))}px,${Math.round(clamp(gy, 6, innerHeight - d.gh - 6))}px)`;
+    const tg = d.target = this.find(d), ln = d.line;
+    ln.hidden = !tg;
+    if (tg) { ln.className = 'drop-line' + (tg.v ? ' v' : ''); ln.style.left = tg.l + 'px'; ln.style.top = tg.t + 'px'; ln.style.width = tg.w + 'px'; ln.style.height = tg.h + 'px'; }
+  },
+  /* near the top or bottom edge the page scrolls by itself */
+  loop() {
+    const d = this.drag; if (!d) return;
+    const bar = $('#topbar'), top = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0, Z = 72, H = innerHeight;
+    let v = 0;
+    if (d.y < top + Z) v = -(top + Z - d.y) / Z; else if (d.y > H - Z) v = (d.y - (H - Z)) / Z;
+    if (v) { const y0 = scrollY; scrollBy(0, Math.round(clamp(v, -1.5, 1.5) * 18)); if (scrollY !== y0) this.track(); }
+    d.raf = requestAnimationFrame(() => this.loop());
+  },
+  zones(d) {
+    if (d.tile) { const g = d.item.parentElement; return g && g.isConnected ? [{ cont: g, grid: true }] : []; }
+    if (d.view.id === 'basicView') return $$(':scope > .col', d.view).map(c => ({ cont: c, grid: false }));
+    const g = $('.adv-grid', d.view); return g ? [{ cont: g, grid: true }] : [];
+  },
+  dist(r, x, y) {
+    const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0, dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+    return dx * dx + dy * dy;
+  },
+  nextVis(n) { while (n && n.offsetParent === null) n = n.nextElementSibling; return n; },
+  /* where would the item land? The card nearest the pointer decides: above or below it, or beside it in a grid */
+  find(d) {
+    const x = d.x, y = d.y, src = d.item, T = this.LINE;
+    let best = null, bd = Infinity;
+    for (const z of this.zones(d)) {
+      const zr = z.cont.getBoundingClientRect();
+      const items = [...z.cont.children].filter(el => (d.tile ? el.classList.contains('dc') : el.classList.contains('movable')) && el.offsetParent !== null);
+      if (!items.length) {                                               /* an emptied column still takes a card */
+        if (zr.width > 20 && zr.height > 20) { const dd = this.dist(zr, x, y); if (dd < bd) { bd = dd; best = { z, el: null, r: zr, zr, items }; } }
+        continue;
+      }
+      for (const el of items) { const r = el.getBoundingClientRect(), dd = this.dist(r, x, y); if (dd < bd) { bd = dd; best = { z, el, r, zr, items }; } }
+    }
+    if (!best) return null;
+    const { z, el, r, zr, items } = best, cs = getComputedStyle(z.cont);
+    const hg = (parseFloat(cs.rowGap) || 14) / 2, vg = (parseFloat(cs.columnGap) || 14) / 2;
+    const H = (l, rt, yy) => ({ l, t: yy - T / 2, w: rt - l, h: T, v: false }), V = (xx, tp, bt) => ({ l: xx - T / 2, t: tp, w: T, h: bt - tp, v: true });
+    let ref, line;
+    if (!el) {
+      const above = [...z.cont.children].filter(c => c.offsetParent !== null).pop();
+      ref = null; line = H(r.left, r.right, above ? above.getBoundingClientRect().bottom + hg : r.top + T);
+    } else {
+      if (el === src) return null;
+      const two = z.grid && cs.gridTemplateColumns.trim().split(/\s+/).length > 1, full = rr => rr.width > zr.width * 0.75;
+      const srcWide = !d.tile && src.classList.contains('span2');
+      if (!two || (full(r) && (srcWide || el.classList.contains('span2')))) {
+        const after = y > r.top + r.height / 2;                         /* above or below a full-width card */
+        ref = after ? el.nextElementSibling : el; line = H(r.left, r.right, after ? r.bottom + hg : r.top - hg);
+      } else if (srcWide) {                                              /* a wide card goes above or below a row of two */
+        const mate = items.find(o => o !== el && Math.abs(o.getBoundingClientRect().top - r.top) < 4), mr = mate && mate.getBoundingClientRect();
+        const row = mr ? { left: Math.min(r.left, mr.left), right: Math.max(r.right, mr.right), top: Math.min(r.top, mr.top), bottom: Math.max(r.bottom, mr.bottom) } : r;
+        const first = mr && mr.left < r.left ? mate : el, last = mr && first === el ? mate : el;
+        const after = y > (row.top + row.bottom) / 2;
+        ref = after ? last.nextElementSibling : first; line = H(row.left, row.right, after ? row.bottom + hg : row.top - hg);
+      } else {                                                           /* a half-width card or a tile goes beside another one */
+        const after = x > r.left + r.width / 2;
+        ref = after ? el.nextElementSibling : el; line = V(after ? r.right + vg : r.left - vg, r.top, r.bottom);
+      }
+    }
+    if (z.cont === src.parentElement) { const nx = this.nextVis(ref); if (nx === src || nx === this.nextVis(src.nextElementSibling)) return null; }
+    return { cont: z.cont, ref, ...line };
+  },
+  end(commit) {
+    const p = this.pend, d = this.drag;
+    if (p) { clearTimeout(p.timer); this.pend = null; }
+    this.unlisten();
+    if (!d) return;
+    this.drag = null; cancelAnimationFrame(d.raf);
+    d.ghost.remove(); d.line.remove();
+    d.item.classList.remove('drag-src');
+    document.documentElement.classList.remove('card-dragging', 'drag-mouse');
+    this.dropAt = performance.now();
+    if (!commit || !d.item.isConnected) return;
+    const tg = this.find(d); if (!tg) return;
+    const before = new Map(); (d.tile ? [...d.item.parentElement.children] : $$('.movable', d.view)).forEach(el => before.set(el, el.getBoundingClientRect()));
+    tg.cont.insertBefore(d.item, tg.ref);
+    if (d.tile) this.saveTiles(d.item);
+    else { if (d.view.id === 'advView') this.pack(tg.cont); this.save(d.view); }
+    this.flip(before); this.settle();
+    if (!Store.get('layoutTip', false)) { Store.set('layoutTip', true); toast(t('layoutTip'), 5000); }
+  },
+  /* cards glide from their old place to the new one */
+  flip(before) {
+    if (!S.anim || REDUCED || !Element.prototype.animate) return;
+    before.forEach((r0, el) => {
+      if (!el.isConnected || !r0.width) return;
+      const r1 = el.getBoundingClientRect(); if (!r1.width) return;
+      const dx = r0.left - r1.left, dy = r0.top - r1.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
+  },
+  settle() { if (App.mode === 'advanced' && typeof MapView !== 'undefined' && MapView.map) MapView.map.invalidateSize(); }
+};
+
+/* =====================================================================
    App controller: state, loading, modes, sheets, events, start-up
    ===================================================================== */
 const App = {
@@ -5059,6 +5363,7 @@ function openSettings() {
     <div class="set-row"><span>${esc(t('theme'))}</span><div class="seg" role="group">${['auto', 'light', 'dark'].map(x => `<button type="button" data-theme-set="${x}" aria-pressed="${S.theme === x}">${esc(t('theme_' + x))}</button>`).join('')}</div></div>
     <div class="set-row"><label for="sAqi">${esc(t('aqiStd'))}</label>${sel('sAqi', S.aqi, [['eu', t('aqiEu')], ['us', t('aqiUs')]])}</div>
     <div class="set-row"><label for="sAnim">${esc(t('animations'))}</label><span class="switch"><input type="checkbox" id="sAnim"${S.anim ? ' checked' : ''}><span></span></span></div>
+    <div class="set-row"><span>${esc(t('layoutLbl'))}<br><small class="muted">${esc(t('layoutSub'))}</small></span><button class="btn small" type="button" data-act="layoutreset"${Layout.isDefault() ? ' disabled' : ''}>${ui('reset')}${esc(t('layoutReset'))}</button></div>
     <div class="set-row"><label for="sFade">${esc(t('fadeLbl'))}<br><small class="muted">${esc(t('fadeSub'))}</small></label><span class="set-range"><input type="range" id="sFade" min="0" max="90" step="10" value="${clamp(+S.adv.fade || 0, 0, 90)}"><output id="sFadeV" for="sFade">${esc(fmtPct(clamp(+S.adv.fade || 0, 0, 90)))}</output></span></div>
     <div class="set-row"><label for="sAutoGrid">${esc(t('autoGridLbl'))}<br><small class="muted">${esc(t('autoGridSub'))}</small></label><span class="switch"><input type="checkbox" id="sAutoGrid"${S.adv.autoGrid !== false ? ' checked' : ''}><span></span></span></div>
     <div class="set-row"><label for="sPlay">${esc(t('playSpeed'))}<br><small class="muted">${esc(t('playSpeedSub'))}</small></label>${sel('sPlay', String(S.adv.playMs), PLAY_STEPS.map(ms => [String(ms), fmtN(ms / 1000, ms % 1000 ? 1 : 0) + ' ' + t('secShort')]))}</div>
@@ -5152,6 +5457,7 @@ function bindEvents() {
     if (d.act === 'share') return share();
     if (d.act === 'fav') { if (App.loc) { const on = Favs.toggle(App.loc); toast(t(on ? 'savedPlace' : 'removedPlace')); renderHero(); } return; }
     if (d.act === 'clearcache') return clearCache();
+    if (d.act === 'layoutreset') { Layout.reset(); return toast(t('layoutResetDone')); }
     if (d.open) { setMode('advanced'); setTimeout(() => { const card = $(d.open === 'aq' ? '#advAQ' : '#advMarine'); if (card) card.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); }, 120); return; }
     if (d.range) { S.adv.range = d.range; saveSettings(); renderMeteogram(); return renderTable(); }
     if (d.astep) { S.adv.step = +d.astep; saveSettings(); renderMeteogram(); return renderTable(); }
@@ -5221,7 +5527,7 @@ async function firstRun() {
 function init() {
   applyLang(); applyTheme(); setStaticTexts();
   $('#heroIso').innerHTML = isobarSvg();
-  HeroFX.init(); makeTouchIcon(); bindEvents(); FullCard.init();
+  HeroFX.init(); makeTouchIcon(); bindEvents(); FullCard.init(); Layout.init();
   const fromHash = parseHash(), last = Store.get('lastLoc', null);
   Net.listeners.add(debounce(() => { if (App.mode === 'advanced' && App.data && $('#advSources')) renderSources(); }, 600));
   if (fromHash) {

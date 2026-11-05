@@ -40,6 +40,8 @@ Isobar iki uygulamayı bir arada sunar: her gün bakılan sade bir hava uygulama
 
 Grafik ve tablo içeren kartlar sağ üst köşedeki düğmeyle tam ekran açılır (bilgisayarda düğme imleç kartın üstüne gelince görünür).
 
+Kartları başlıklarından tutup sürükleyerek istediğiniz yere taşıyabilirsiniz; telefonda önce başlığa basılı tutun, sonra sürükleyin. Temel moddaki ayrıntı kutuları (hissedilen, rüzgâr, nem…) da kendi aralarında aynı şekilde yer değiştirir. Düzen cihazda saklanır; Ayarlar › Kart düzeni › Sıfırla ile ilk hâline döner.
+
 Birimler tek dokunuşla değişir: °C/°F; km/h, m/s, mph, knot, Beaufort; mm/inç; hPa, mmHg, inHg; km/mil; 24/12 saat.
 
 ### Kullanım
@@ -62,7 +64,7 @@ Birimler tek dokunuşla değişir: °C/°F; km/h, m/s, mph, knot, Beaufort; mm/i
 
 ### Geliştirme
 
-`index.html` derlenmiş dosyadır; kaynak `src/` klasöründe. `python build.py` parçaları birleştirip `index.html`'i yeniden yazar, Node ile sözdizimini ve çeviri anahtarlarını denetler. Testler bütün servisleri taklit eder, ağ gerektirmez: `pip install playwright`, `python -m playwright install chromium`, ardından `python test/run2.py` (ilk turun testleri `test/run.py`).
+`index.html` derlenmiş dosyadır; kaynak `src/` klasöründe. `python build.py` parçaları birleştirip `index.html`'i yeniden yazar, Node ile sözdizimini ve çeviri anahtarlarını denetler. Testler bütün servisleri taklit eder, ağ gerektirmez: `pip install playwright`, `python -m playwright install chromium`, ardından `python test/run2.py` (ilk turun testleri `test/run.py`, kart taşıma testleri `test/run3.py`).
 
 ### Hakkında
 
@@ -99,6 +101,8 @@ Isobar is two apps in one: a plain everyday weather app, and a panel for people 
 
 Cards with charts and tables open full screen from the button in their top-right corner (on a computer it shows when the pointer is over the card).
 
+Cards can be moved: drag one by its title to wherever you like; on a phone, press and hold the title first, then drag. The detail tiles in basic mode (feels-like, wind, humidity…) can be reordered the same way. The layout is kept on the device; Settings › Card layout › Reset puts everything back.
+
 Units switch with one tap: °C/°F; km/h, m/s, mph, knots, Beaufort; mm/in; hPa, mmHg, inHg; km/mi; 24/12-hour clock.
 
 ### Using it
@@ -121,7 +125,7 @@ Units switch with one tap: °C/°F; km/h, m/s, mph, knots, Beaufort; mm/in; hPa,
 
 ### Development
 
-`index.html` is the built file; the source is in `src/`. `python build.py` joins the parts, rewrites `index.html`, and uses Node to check the syntax and the translation keys. The tests mock every service and need no network: `pip install playwright`, `python -m playwright install chromium`, then `python test/run2.py` (the first round's tests are in `test/run.py`).
+`index.html` is the built file; the source is in `src/`. `python build.py` joins the parts, rewrites `index.html`, and uses Node to check the syntax and the translation keys. The tests mock every service and need no network: `pip install playwright`, `python -m playwright install chromium`, then `python test/run2.py` (the first round's tests are in `test/run.py`, the card-moving tests in `test/run3.py`).
 
 ### About
 

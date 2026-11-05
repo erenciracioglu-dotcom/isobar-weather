@@ -236,6 +236,7 @@ function openSettings() {
     <div class="set-row"><span>${esc(t('theme'))}</span><div class="seg" role="group">${['auto', 'light', 'dark'].map(x => `<button type="button" data-theme-set="${x}" aria-pressed="${S.theme === x}">${esc(t('theme_' + x))}</button>`).join('')}</div></div>
     <div class="set-row"><label for="sAqi">${esc(t('aqiStd'))}</label>${sel('sAqi', S.aqi, [['eu', t('aqiEu')], ['us', t('aqiUs')]])}</div>
     <div class="set-row"><label for="sAnim">${esc(t('animations'))}</label><span class="switch"><input type="checkbox" id="sAnim"${S.anim ? ' checked' : ''}><span></span></span></div>
+    <div class="set-row"><span>${esc(t('layoutLbl'))}<br><small class="muted">${esc(t('layoutSub'))}</small></span><button class="btn small" type="button" data-act="layoutreset"${Layout.isDefault() ? ' disabled' : ''}>${ui('reset')}${esc(t('layoutReset'))}</button></div>
     <div class="set-row"><label for="sFade">${esc(t('fadeLbl'))}<br><small class="muted">${esc(t('fadeSub'))}</small></label><span class="set-range"><input type="range" id="sFade" min="0" max="90" step="10" value="${clamp(+S.adv.fade || 0, 0, 90)}"><output id="sFadeV" for="sFade">${esc(fmtPct(clamp(+S.adv.fade || 0, 0, 90)))}</output></span></div>
     <div class="set-row"><label for="sAutoGrid">${esc(t('autoGridLbl'))}<br><small class="muted">${esc(t('autoGridSub'))}</small></label><span class="switch"><input type="checkbox" id="sAutoGrid"${S.adv.autoGrid !== false ? ' checked' : ''}><span></span></span></div>
     <div class="set-row"><label for="sPlay">${esc(t('playSpeed'))}<br><small class="muted">${esc(t('playSpeedSub'))}</small></label>${sel('sPlay', String(S.adv.playMs), PLAY_STEPS.map(ms => [String(ms), fmtN(ms / 1000, ms % 1000 ? 1 : 0) + ' ' + t('secShort')]))}</div>
@@ -329,6 +330,7 @@ function bindEvents() {
     if (d.act === 'share') return share();
     if (d.act === 'fav') { if (App.loc) { const on = Favs.toggle(App.loc); toast(t(on ? 'savedPlace' : 'removedPlace')); renderHero(); } return; }
     if (d.act === 'clearcache') return clearCache();
+    if (d.act === 'layoutreset') { Layout.reset(); return toast(t('layoutResetDone')); }
     if (d.open) { setMode('advanced'); setTimeout(() => { const card = $(d.open === 'aq' ? '#advAQ' : '#advMarine'); if (card) card.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); }, 120); return; }
     if (d.range) { S.adv.range = d.range; saveSettings(); renderMeteogram(); return renderTable(); }
     if (d.astep) { S.adv.step = +d.astep; saveSettings(); renderMeteogram(); return renderTable(); }
@@ -398,7 +400,7 @@ async function firstRun() {
 function init() {
   applyLang(); applyTheme(); setStaticTexts();
   $('#heroIso').innerHTML = isobarSvg();
-  HeroFX.init(); makeTouchIcon(); bindEvents(); FullCard.init();
+  HeroFX.init(); makeTouchIcon(); bindEvents(); FullCard.init(); Layout.init();
   const fromHash = parseHash(), last = Store.get('lastLoc', null);
   Net.listeners.add(debounce(() => { if (App.mode === 'advanced' && App.data && $('#advSources')) renderSources(); }, 600));
   if (fromHash) {
