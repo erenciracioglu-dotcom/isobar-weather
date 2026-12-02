@@ -480,6 +480,22 @@ select{-webkit-appearance:none;appearance:none;background:var(--surface-2) url("
 .lgd{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--text-2);margin:8px 0 0}
 .lgd span{display:inline-flex;align-items:center;gap:5px}
 .lgd i{width:12px;height:3px;border-radius:2px;display:inline-block}
+/* ---------- forecast accuracy ---------- */
+.ver-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 12px}
+.ver-ctl input[type="date"]{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-height:33px;color:var(--text);font:700 13px var(--font-body);max-width:100%}
+.ver-lgd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.ver-lh{flex-basis:100%;font-size:12px;font-weight:700;color:var(--muted)}
+.vchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:5px 10px;font:700 12px/1.2 var(--font-body);color:var(--text-2);white-space:nowrap}
+.vchip i{width:14px;height:3px;border-radius:2px;flex:none}
+.vchip.act i{height:5px}
+.vchip b{color:var(--text);font-variant-numeric:tabular-nums}
+.vchip em{font-style:normal;font-weight:600;color:var(--muted)}
+.vchip.best{border-color:var(--accent-fill);background:var(--accent-soft)}
+.vchip[aria-pressed="false"]{opacity:.5}
+.vchip[aria-pressed="false"] span{text-decoration:line-through}
+.vchip:disabled{opacity:.5;cursor:default}
+@media (hover:hover){.vchip:not(:disabled):hover{border-color:var(--line-2);color:var(--text)}}
+@media (max-width:560px){.ver-ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}.ver-ctl .fld{flex-direction:column;align-items:stretch;gap:4px;min-width:0}.ver-ctl input[type="date"],.ver-ctl select{width:100%;min-width:0}.ver-ctl .seg{grid-column:1/-1;justify-self:start}}
 .tblwrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
 table.dt{border-collapse:separate;border-spacing:0;font:12.5px/1.25 var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap;width:100%}
 .dt th,.dt td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right}

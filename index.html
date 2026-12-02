@@ -502,6 +502,22 @@ select{-webkit-appearance:none;appearance:none;background:var(--surface-2) url("
 .lgd{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--text-2);margin:8px 0 0}
 .lgd span{display:inline-flex;align-items:center;gap:5px}
 .lgd i{width:12px;height:3px;border-radius:2px;display:inline-block}
+/* ---------- forecast accuracy ---------- */
+.ver-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 12px}
+.ver-ctl input[type="date"]{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-height:33px;color:var(--text);font:700 13px var(--font-body);max-width:100%}
+.ver-lgd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.ver-lh{flex-basis:100%;font-size:12px;font-weight:700;color:var(--muted)}
+.vchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:5px 10px;font:700 12px/1.2 var(--font-body);color:var(--text-2);white-space:nowrap}
+.vchip i{width:14px;height:3px;border-radius:2px;flex:none}
+.vchip.act i{height:5px}
+.vchip b{color:var(--text);font-variant-numeric:tabular-nums}
+.vchip em{font-style:normal;font-weight:600;color:var(--muted)}
+.vchip.best{border-color:var(--accent-fill);background:var(--accent-soft)}
+.vchip[aria-pressed="false"]{opacity:.5}
+.vchip[aria-pressed="false"] span{text-decoration:line-through}
+.vchip:disabled{opacity:.5;cursor:default}
+@media (hover:hover){.vchip:not(:disabled):hover{border-color:var(--line-2);color:var(--text)}}
+@media (max-width:560px){.ver-ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}.ver-ctl .fld{flex-direction:column;align-items:stretch;gap:4px;min-width:0}.ver-ctl input[type="date"],.ver-ctl select{width:100%;min-width:0}.ver-ctl .seg{grid-column:1/-1;justify-self:start}}
 .tblwrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
 table.dt{border-collapse:separate;border-spacing:0;font:12.5px/1.25 var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap;width:100%}
 .dt th,.dt td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right}
@@ -1373,9 +1389,13 @@ en: {
   ensemble: 'Forecast confidence', members: 'runs', needOM: 'Available when the forecast comes from Open-Meteo.', ensIntro: 'The same model run many times with small changes. A narrow band means a confident forecast.',
   ens1090: '80% of runs', ens2575: '50% of runs', median: 'Middle run', thisForecast: 'Main forecast', ensRainChance: 'Chance of at least 1 mm per day (%)', ensNote: 'Ensembles show uncertainty; they do not make the forecast more accurate.',
   loadFailed: 'Could not load.', load: 'Load', models: 'Model comparison', maxMin: 'High / low', spread: 'Spread', modelsIntro: 'How the main global weather models see the coming days.', modelsNote: 'Cells show the daily high; blue cells have precipitation. A small spread means the models agree.',
-  climate: 'Compared with normal', climIntro: 'Compare the forecast with the 1991–2020 average for these dates (ERA5 reanalysis).', climLoad: 'Load climate normals', climLoadNote: 'Downloads 30 years of daily data once and keeps it on this device.',
-  climAnomMax: 'Highs vs normal', climAnomMin: 'Lows vs normal', climPrecip: 'Precipitation: forecast / normal', climRecord: 'At or above the 1991–2020 record high for the date: {d}', climBand: 'Normal range', fcMax: 'Forecast high', fcMin: 'Forecast low', climRecords: '30-year records',
-  climNote: 'Normals average ±7 days around each date. Reanalysis grid cells can differ from a local station.', climYears: 'Based on {n} of 30 years (some requests failed).', climRecMax: 'Record high', climRecMin: 'Record low', normMax: 'Normal high', normMin: 'Normal low',
+  verify: 'Forecast accuracy', verIntro: 'What the models forecast for a past period, against what actually happened.',
+  verFrom: 'From', verTo: 'To', verLead: 'Forecast made', verLead1: '1 day before', verLeadN: '{n} days before', verRange: 'Up to 31 days, from January 2024 on',
+  vv_wind: 'Wind', vv_gust: 'Gusts', vv_temp: 'Temperature', vv_precip: 'Precipitation', verActual: 'Actual', verShow: 'Show or hide a line',
+  verMae: 'Average error ({u}); smaller is better', verMaeDay: 'Average daily error ({u}); smaller is better', verBias: 'Average bias', verBiasHi: 'forecast too high', verBiasLo: 'forecast too low',
+  verNoData: 'no data', verLoading: 'loading…', verAccP: 'Precipitation added up from the start', verEmpty: 'No archived forecasts for this period. The archive starts in January 2024.',
+  verNote: 'Forecast: what each model said about each hour {lead} (Open-Meteo previous-runs archive). Actual: Open-Meteo historical weather. It comes from the ECMWF IFS analysis, not from a weather station, so ECMWF may look a little better than it is.',
+  verNoteGust: 'That archive keeps no ECMWF gusts, so they are collected run by run (00 and 12 UTC). AIFS and JMA give no gust forecasts.', verNotePrecip: 'Precipitation lines add up from the start of the period; the error uses daily totals.',
   aqNone: 'No air-quality data for this place.', whoRatio: '{v}× WHO guideline', pollenToday: 'Pollen today (grains/m³)', pol_alder: 'Alder', pol_birch: 'Birch', pol_grass: 'Grass', pol_mugwort: 'Mugwort', pol_olive: 'Olive', pol_ragweed: 'Ragweed',
   aqNote: 'CAMS air-quality forecast via Open-Meteo. Pollen is available for Europe only.',
   marine: 'Marine', marineNone: 'No sea forecast here. This appears for coastal places.', period: 'Period', swell: 'Swell', windWaves: 'Wind waves', gridDist: 'Sea grid point', marineNote: 'Wave model data is coarse near coasts and in enclosed seas.',
@@ -1531,9 +1551,13 @@ tr: {
   ensemble: 'Tahmin güveni', members: 'koşu', needOM: 'Tahmin Open-Meteo’dan geldiğinde kullanılabilir.', ensIntro: 'Aynı model küçük değişikliklerle defalarca çalıştırılır. Dar bant, güvenilir tahmin demektir.',
   ens1090: 'Koşuların %80’i', ens2575: 'Koşuların %50’si', median: 'Ortanca koşu', thisForecast: 'Ana tahmin', ensRainChance: 'Günde en az 1 mm yağış olasılığı (%)', ensNote: 'Ensemble belirsizliği gösterir; tahmini daha isabetli yapmaz.',
   loadFailed: 'Yüklenemedi.', load: 'Yükle', models: 'Model karşılaştırması', maxMin: 'En yüksek / en düşük', spread: 'Fark', modelsIntro: 'Başlıca küresel hava modellerinin önümüzdeki günlere bakışı.', modelsNote: 'Hücreler günlük en yüksek sıcaklığı gösterir; mavi hücrelerde yağış var. Fark küçükse modeller hemfikir.',
-  climate: 'Normale göre', climIntro: 'Tahmini bu tarihlerin 1991–2020 ortalamasıyla karşılaştırın (ERA5 yeniden analizi).', climLoad: 'İklim normallerini yükle', climLoadNote: '30 yıllık günlük veriyi bir kez indirir ve bu cihazda saklar.',
-  climAnomMax: 'En yüksekler / normal', climAnomMin: 'En düşükler / normal', climPrecip: 'Yağış: tahmin / normal', climRecord: 'Tarih için 1991–2020 rekoruna eşit veya üstünde: {d}', climBand: 'Normal aralık', fcMax: 'Tahmin en yüksek', fcMin: 'Tahmin en düşük', climRecords: '30 yıllık rekorlar',
-  climNote: 'Normaller her tarihin ±7 günlük ortalamasıdır. Yeniden analiz hücreleri yerel istasyondan farklı olabilir.', climYears: '30 yılın {n} yılına dayanıyor (bazı istekler başarısız oldu).', climRecMax: 'Rekor en yüksek', climRecMin: 'Rekor en düşük', normMax: 'Normal en yüksek', normMin: 'Normal en düşük',
+  verify: 'Tahmin isabeti', verIntro: 'Modellerin geçmiş bir dönem için ne tahmin ettiği ve gerçekte ne olduğu.',
+  verFrom: 'Başlangıç', verTo: 'Bitiş', verLead: 'Tahmin', verLead1: '1 gün önce', verLeadN: '{n} gün önce', verRange: 'En fazla 31 gün; Ocak 2024 ve sonrası',
+  vv_wind: 'Rüzgâr', vv_gust: 'Hamle', vv_temp: 'Sıcaklık', vv_precip: 'Yağış', verActual: 'Gerçekleşen', verShow: 'Çizgiyi göster ya da gizle',
+  verMae: 'Ortalama hata ({u}); küçük olan daha isabetli', verMaeDay: 'Günlük ortalama hata ({u}); küçük olan daha isabetli', verBias: 'Ortalama sapma', verBiasHi: 'tahmin yüksek', verBiasLo: 'tahmin düşük',
+  verNoData: 'veri yok', verLoading: 'yükleniyor…', verAccP: 'Dönem başından toplam yağış', verEmpty: 'Bu dönem için arşivde tahmin yok. Arşiv Ocak 2024\'te başlıyor.',
+  verNote: 'Tahmin: her modelin o saat için {lead} yaptığı tahmin (Open-Meteo geçmiş çalıştırmalar arşivi). Gerçekleşen: Open-Meteo geçmiş hava verisi. İstasyon ölçümü değil, ECMWF IFS analizinden gelir; bu yüzden ECMWF olduğundan biraz iyi görünebilir.',
+  verNoteGust: 'Bu arşivde ECMWF hamlesi tutulmuyor; bu yüzden 00 ve 12 UTC model çalıştırmalarından tek tek toplanır. AIFS ve JMA hamle tahmini vermez.', verNotePrecip: 'Yağış çizgileri dönemin başından itibaren birikir; hata günlük toplamlarla hesaplanır.',
   aqNone: 'Bu yer için hava kalitesi verisi yok.', whoRatio: 'DSÖ sınırının {v} katı', pollenToday: 'Bugün polen (tane/m³)', pol_alder: 'Kızılağaç', pol_birch: 'Huş', pol_grass: 'Çimen', pol_mugwort: 'Pelin', pol_olive: 'Zeytin', pol_ragweed: 'Ambrosia',
   aqNote: 'Open-Meteo üzerinden CAMS hava kalitesi tahmini. Polen yalnızca Avrupa için var.',
   marine: 'Deniz', marineNone: 'Burada deniz tahmini yok. Kıyı yerlerinde görünür.', period: 'Periyot', swell: 'Soluğan', windWaves: 'Rüzgâr dalgası', gridDist: 'Deniz grid noktası', marineNote: 'Dalga modeli kıyıya yakın ve kapalı denizlerde kabadır.',
@@ -1686,7 +1710,7 @@ const DEFAULTS = {
   units: { temp: 'C', wind: 'kmh', precip: 'mm', pressure: 'hPa', dist: 'km', time: '24' },
   aqi: 'eu', theme: 'auto', lang: 'tr', anim: true, mode: 'basic',
   hourStep: 1, dailyView: 'daily', activity: 'running', heatmap: 'temp',
-  adv: { range: '7d', step: 1, model: 'best_match', panels: ['temp', 'precip', 'wind'], layer: 'temp', base: 'auto', particles: true, labels: true, scale: 'local', grey: false, cmpVar: 'temp', playMs: 1500, fade: 30, autoGrid: true },
+  adv: { range: '7d', step: 1, model: 'best_match', panels: ['temp', 'precip', 'wind'], layer: 'temp', base: 'auto', particles: true, labels: true, scale: 'local', grey: false, cmpVar: 'temp', playMs: 1500, fade: 30, autoGrid: true, verVar: 'gust', verLead: 1, verHide: [] },
   layout: { basic: null, adv: null, tiles: null }   /* card and tile order the user dragged into place; null = default (see Layout) */
 };
 /* time per frame when the map plays (ms), chosen in Settings */
@@ -1978,6 +2002,7 @@ const UI = {
   table: 'M4 5h16v14H4ZM4 10h16M4 15h16M10 5v14',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2',
   calendar: 'M4 6h16v14H4ZM4 10h16M8 3v5M16 3v5',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM12 12h.01',
   run: 'M13 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM7 21l3-6 3 2v5M10 15l2-5 4 3h3M12 10L8.5 9 6 12',
   bike: 'M6 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 15l4-7h5l3 7M10 8l2 7h-6M14 5h2',
   hike: 'M3 20l6-10 4 6 3-4 5 8ZM9 10l2-3',
@@ -2005,7 +2030,7 @@ const ui = (name, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hi
    Uses the Fullscreen API where it exists, otherwise (iPhone) the card covers the window. A MutationObserver puts the
    button back whenever a card re-renders its contents. */
 const FullCard = {
-  IDS: ['hourly', 'daily', 'activities', 'advNow', 'advMap', 'advMeteo', 'advAstro', 'advMarine', 'advModels', 'advAQ', 'advEns', 'advClimate', 'advTable'],
+  IDS: ['hourly', 'daily', 'activities', 'advNow', 'advMap', 'advMeteo', 'advAstro', 'advMarine', 'advModels', 'advAQ', 'advEns', 'advVerify', 'advTable'],
   card: null,
   init() {
     const mo = new MutationObserver(list => { for (const m of list) { const c = m.target; if (c.nodeType === 1 && c.classList.contains('card') && this.IDS.includes(c.id)) { this.ensure(c); if (c === this.card) this.scheduleFit(); } } });
@@ -2644,47 +2669,51 @@ async function getModels(loc) {
   if (!out.models.length) throw new Error(t('errNoData'));
   return out;
 }
-/* ---------- climate normals 1991–2020 (ERA5) ----------
-   One small request per year for a 52-day window around today keeps each
-   call light under Open-Meteo's free rate limits (a single 30-year request
-   would count as hundreds of calls). Cached on the device for 14 days. */
-const doyLeap = (m, d) => [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335][m - 1] + d - 1;
-async function getNormals(loc) {
-  const key = 'clim:' + (Math.round(loc.lat * 4) / 4) + ',' + (Math.round(loc.lon * 4) / 4);
-  const c = Store.get(key, null); if (c && c.v === 2 && Date.now() - c.at < 14 * DAY) return c;
-  const s0 = new Date(Date.now() - 12 * DAY), M0 = s0.getUTCMonth(), D0 = s0.getUTCDate();
-  const iso = ms => new Date(ms).toISOString().slice(0, 10);
-  const sx = new Float64Array(366), sn = new Float64Array(366), sp = new Float64Array(366), cnt = new Float64Array(366), cp = new Float64Array(366);
-  const rx = new Array(366).fill(-Infinity), rn = new Array(366).fill(Infinity);
-  const queue = range(1991, 2021); let ok = 0, lastErr = null;
-  const add = j => {
-    const D = j.daily || {}, T = D.time || [];
-    for (let i = 0; i < T.length; i++) {
-      const [, mm, dd] = String(T[i]).split('-').map(Number), base = doyLeap(mm, dd);
-      const tx = num(D.temperature_2m_max && D.temperature_2m_max[i]), tn = num(D.temperature_2m_min && D.temperature_2m_min[i]), pr = num(D.precipitation_sum && D.precipitation_sum[i]);
-      for (let w = -7; w <= 7; w++) {
-        const k = (base + w + 366) % 366;
-        if (isNum(tx) && isNum(tn)) { sx[k] += tx; sn[k] += tn; cnt[k]++; if (tx > rx[k]) rx[k] = tx; if (tn < rn[k]) rn[k] = tn; }
-        if (isNum(pr)) { sp[k] += pr; cp[k]++; }
-      }
-    }
-  };
+/* ---------- forecast accuracy: past forecasts against what happened ----------
+   Forecasts: Open-Meteo's previous-runs archive keeps, for every hour, what each model said
+   N days before it (variables named …_previous_dayN). ECMWF and JMA keep no gusts there; ECMWF's
+   gusts are collected from single archived runs instead (00 and 12 UTC, N days ahead).
+   "Actual": Open-Meteo's historical weather, which comes from the ECMWF IFS analysis. */
+const VER_VARS = { wind: 'wind_speed_10m', gust: 'wind_gusts_10m', temp: 'temperature_2m', precip: 'precipitation' };
+const VER_MIN = '2024-01-01', VER_MAX_DAYS = 31, VER_RUNS_FROM = '2024-03-14';
+async function getVerify(loc, q) {
+  const base = { latitude: loc.lat.toFixed(4), longitude: loc.lon.toFixed(4), start_date: q.start, end_date: q.end, timezone: 'auto', timeformat: 'unixtime' };
+  const keys = Object.keys(VER_VARS), vars = keys.map(k => VER_VARS[k]), suf = '_previous_day' + q.lead;
+  const [P, A] = await Promise.all([
+    omGet('https://previous-runs-api.open-meteo.com/v1/forecast', { ...base, hourly: vars.map(v => v + suf).join(','), models: COMPARE.join(',') }, 'Open-Meteo previous runs', { timeout: 30000 }),
+    omGet('https://archive-api.open-meteo.com/v1/archive', { ...base, hourly: vars.join(',') }, 'Open-Meteo Historical', { timeout: 30000 })
+  ]);
+  const PH = P.hourly || {}, AH = A.hourly || {}, T = (AH.time || PH.time || []).map(s => s * 1000), now = Date.now();
+  if (!T.length) throw new Error(t('errNoData'));
+  /* line every series up on the archive's hours; nothing after now counts as "happened" */
+  const align = (H, arr) => { const at = new Map((H.time || []).map((s, i) => [s * 1000, i])); return T.map(x => { const i = at.get(x); return i == null || x > now || !arr ? null : num(arr[i]); }); };
+  const actual = {}; keys.forEach((k, i) => { actual[k] = align(AH, AH[vars[i]]); });
+  const used = P._req && P._req.models ? P._req.models.split(',') : COMPARE;
+  const models = used.map(id => {
+    const v = {}; keys.forEach((k, i) => { const name = vars[i] + suf; v[k] = align(PH, PH[name + '_' + id] || (used.length === 1 ? PH[name] : null)); });
+    return { id, label: modelLabel(id), v };
+  });
+  return { t: T, actual, models, q: { ...q }, lat: loc.lat, lon: loc.lon };
+}
+/* ECMWF gusts at the same lead: for each hour, the 00 or 12 UTC run that started N days (and up
+   to 12 hours) earlier. About two requests per day of the period, four at a time. */
+async function getVerifyEcmwfGusts(V) {
+  const H12 = 12 * HOUR, now = Date.now(), lead = V.q.lead, runs = new Map();
+  V.t.forEach((x, i) => { if (x > now) return; const c = Math.floor((x - lead * DAY) / H12) * H12; if (!runs.has(c)) runs.set(c, []); runs.get(c).push(i); });
+  const out = V.t.map(() => null), queue = [...runs.entries()];
+  const iso = ms => new Date(ms).toISOString().slice(0, 16);
   const worker = async () => {
     while (queue.length) {
-      const y = queue.shift(), st = Date.UTC(y, M0, D0);
+      const [c, idx] = queue.shift();
       try {
-        add(await omGet('https://archive-api.open-meteo.com/v1/archive', { latitude: loc.lat.toFixed(3), longitude: loc.lon.toFixed(3), start_date: iso(st), end_date: iso(st + 51 * DAY), daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum', timezone: 'GMT' }, 'Open-Meteo Historical', { timeout: 20000 }));
-        ok++;
-      } catch (e) { lastErr = e; if (e.status === 429) queue.length = 0; }
+        const j = await omGet('https://single-runs-api.open-meteo.com/v1/forecast', { latitude: V.lat.toFixed(4), longitude: V.lon.toFixed(4), hourly: 'wind_gusts_10m', models: 'ecmwf_ifs', run: iso(c), forecast_days: lead + 2, timezone: 'GMT', timeformat: 'unixtime' }, 'Open-Meteo single runs', { timeout: 20000 });
+        const H = j.hourly || {}, at = new Map((H.time || []).map((s, k) => [s * 1000, k])), g = H.wind_gusts_10m || [];
+        for (const i of idx) { const k = at.get(V.t[i]); if (k != null) out[i] = num(g[k]); }
+      } catch (e) { if (e.status === 429) queue.length = 0; }
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
-  if (ok < 10 || !cnt.some(v => v > 0)) throw lastErr || new Error(t('errNoData'));
-  const r1 = v => Math.round(v * 10) / 10;
-  const out = { v: 2, at: Date.now(), years: ok, tmax: [], tmin: [], prcp: [], rmax: [], rmin: [] };
-  for (let k = 0; k < 366; k++) { out.tmax.push(cnt[k] ? r1(sx[k] / cnt[k]) : null); out.tmin.push(cnt[k] ? r1(sn[k] / cnt[k]) : null); out.prcp.push(cp[k] ? Math.round(sp[k] / cp[k] * 100) / 100 : null); out.rmax.push(isFinite(rx[k]) ? r1(rx[k]) : null); out.rmin.push(isFinite(rn[k]) ? r1(rn[k]) : null); }
-  Store.set(key, out);
-  return out;
+  return out.some(isNum) ? out : null;
 }
 /* ---------- forecast grid for the map ---------- */
 async function getGrid(b, nx, ny) {
@@ -3628,7 +3657,9 @@ class TimeChart {
       for (const d of days) { if (d.i === 0) continue; const xx = Math.round(d.x) + 0.5; ctx.moveTo(xx, top); ctx.lineTo(xx, bot); }
       ctx.stroke();
       ctx.strokeStyle = css.grid2; ctx.beginPath(); ctx.moveTo(TC.padL, bot + 0.5); ctx.lineTo(W - TC.padR, bot + 0.5); ctx.stroke();
-      for (const s of P.series) {
+      /* series marked top (e.g. the observed line) are drawn last, over the others */
+      const drawn = P.series.some(s => s.top) ? P.series.filter(s => !s.top).concat(P.series.filter(s => s.top)) : P.series;
+      for (const s of drawn) {
         if (s.hidden) continue;
         const YY = s.axis === 'right' ? Y2 : Y, color = colorOf(s.color, css);
         if (s.type === 'line') this.line(T, s.data, X, YY, color, s.width || 2, s.dash);
@@ -3665,7 +3696,9 @@ class TimeChart {
     }
     else {
       const hrs = [1, 2, 3, 6, 12, 24].find(hh => (hh * HOUR) / (t1 - t0) * plotW >= 42) || 24;
-      for (let i = 0; i < n; i++) { const p = TZ.parts(T[i]); if (p.mi !== 0 || p.h % hrs !== 0 || (hrs === 24 && p.h !== 0)) continue; if (p.h === 0 && hrs < 24) continue; ctx.fillText(hrs >= 24 ? fmtWeekday(T[i] + 6 * HOUR) : fmtHour(T[i]), X(T[i]), lastBot + 14); }
+      /* long periods: label every few days with the date so the labels never overlap */
+      const every = hrs === 24 ? Math.max(1, Math.ceil(46 / (DAY / (t1 - t0) * plotW))) : 1; let k = 0;
+      for (let i = 0; i < n; i++) { const p = TZ.parts(T[i]); if (p.mi !== 0 || p.h % hrs !== 0 || (hrs === 24 && p.h !== 0)) continue; if (p.h === 0 && hrs < 24) continue; if (every > 1 && k++ % every) continue; ctx.fillText(hrs >= 24 ? (every > 1 ? fmtDM(T[i]) : fmtWeekday(T[i] + 6 * HOUR)) : fmtHour(T[i]), X(T[i]), lastBot + 14); }
     }
     ctx.textAlign = 'left';
     this.drawAxis();
@@ -3751,7 +3784,7 @@ class TimeChart {
 
 /* =====================================================================
    Advanced mode: readout, meteogram, ensemble, model comparison,
-   climate normals, air quality, marine, astronomy, data table, sources
+   forecast accuracy, air quality, marine, astronomy, data table, sources
    ===================================================================== */
 const Charts = new Map();
 function mountChart(id, host, cfg) { const old = Charts.get(id); if (old && old.host === host && host.isConnected && host.firstElementChild) { old.update(cfg); return old; } if (old) old.destroy(); const c = new TimeChart(host, cfg); Charts.set(id, c); return c; }
@@ -3771,7 +3804,7 @@ function ensureAdvSkeleton() {
     <section class="card" id="advModels"></section>
     <section class="card" id="advAQ"></section>
     <section class="card" id="advEns"></section>
-    <section class="card" id="advClimate"></section>
+    <section class="card" id="advVerify"></section>
     <section class="card span2" id="advTable"></section>
     <section class="card span2" id="advSources"></section></div>`;
   Layout.apply('adv');
@@ -3780,7 +3813,7 @@ function ensureAdvSkeleton() {
 function renderAdvanced() {
   ensureAdvSkeleton();
   renderAdvNow(); MapView.renderCard(); renderMeteogram();
-  renderEnsemble(); renderModels(); renderClimate(); renderAQCard(); renderMarineCard(); renderAstro(); renderTable(); renderSources();
+  renderEnsemble(); renderModels(); renderVerify(); renderAQCard(); renderMarineCard(); renderAstro(); renderTable(); renderSources();
   Lazy.observe();
 }
 
@@ -3788,15 +3821,16 @@ function renderAdvanced() {
 const Lazy = {
   io: null,
   observe() {
-    if (!('IntersectionObserver' in window)) { ['advEns', 'advModels'].forEach(id => this.trigger(id)); return; }
+    if (!('IntersectionObserver' in window)) { ['advEns', 'advModels', 'advVerify'].forEach(id => this.trigger(id)); return; }
     if (this.io) this.io.disconnect();
     this.io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) this.trigger(e.target.id); }), { rootMargin: '200px' });
-    ['advEns', 'advModels', 'advMap'].forEach(id => { const el = document.getElementById(id); if (el) this.io.observe(el); });
+    ['advEns', 'advModels', 'advVerify', 'advMap'].forEach(id => { const el = document.getElementById(id); if (el) this.io.observe(el); });
   },
   trigger(id) {
     if (App.mode !== 'advanced' || !App.data || App.data.provider !== 'Open-Meteo') { if (id === 'advMap') MapView.activate(); return; }
     if (id === 'advEns') loadExtra('ens');
     else if (id === 'advModels') loadExtra('models');
+    else if (id === 'advVerify') loadVerify();
     else if (id === 'advMap') MapView.activate();
   }
 };
@@ -3804,10 +3838,10 @@ async function loadExtra(kind) {
   const key = kind + 'For', locKey = App.loc ? App.loc.lat.toFixed(3) + ',' + App.loc.lon.toFixed(3) : '';
   if (App[key] === locKey && (App[kind] || App[kind + 'State'] === 'loading')) return;
   App[key] = locKey; App[kind + 'State'] = 'loading'; App[kind] = null;
-  const render = { ens: renderEnsemble, models: renderModels, normals: renderClimate }[kind];
+  const render = { ens: renderEnsemble, models: renderModels }[kind];
   render();
   try {
-    const fn = { ens: getEnsemble, models: getModels, normals: getNormals }[kind];
+    const fn = { ens: getEnsemble, models: getModels }[kind];
     const r = await fn(App.loc);
     if (App[key] !== locKey) return;
     App[kind] = r; App[kind + 'State'] = 'ok';
@@ -3996,36 +4030,129 @@ function renderModels() {
   mountChart('models', $('#modelsHost'), { times: T, now, pxPerStep: 9, scrollTo: now - 12 * HOUR, panels: [{ title: cfg.title, unit: cfg.unit, h: 190, zeroBase: v !== 'temp', include: v === 'temp' ? null : [0], series: M.models.map((m, k) => ({ type: 'line', label: m.label, color: cols[k % 8], width: 1.6, data: cfg.series(m), fmt: cfg.fmtTip })) }] });
 }
 
-/* ---------- climate normals ---------- */
-function renderClimate() {
-  const el = $('#advClimate'); if (!el) return;
-  const head = `<div class="card-h"><h2 class="card-t">${ui('calendar')}${esc(t('climate'))}</h2></div>`;
-  if (!App.normals) {
-    el.innerHTML = head + `<p class="card-sub">${esc(t('climIntro'))}</p>` + (App.normalsState === 'loading' ? '<div class="skel"></div>' : App.normalsState === 'error' ? `<div class="empty-state">${esc(t('loadFailed'))} ${esc(App.normalsErr || '')}<button class="btn small" type="button" data-load="normals">${esc(t('retry'))}</button></div>` : `<div class="empty-state"><button class="btn primary small" type="button" data-load="normals">${ui('download')}${esc(t('climLoad'))}</button><span>${esc(t('climLoadNote'))}</span></div>`);
-    return;
+/* ---------- forecast accuracy: what the models said N days before, against what happened ---------- */
+const VER_ORDER = ['wind', 'gust', 'temp', 'precip'];
+const dayKeyAdd = (key, n) => new Date(Date.parse(key + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+/* the period on screen: the last week by default, at most 31 days, from January 2024 up to today */
+function verQuery() {
+  const today = TZ.parts(Date.now()).key, R = App.verRange || { start: dayKeyAdd(today, -7), end: today };
+  let start = R.start, end = R.end;
+  if (start > end) [start, end] = [end, start];
+  end = end > today ? today : end < VER_MIN ? VER_MIN : end;
+  if (start < VER_MIN) start = VER_MIN;
+  if (start > end) start = end;
+  const first = dayKeyAdd(end, -(VER_MAX_DAYS - 1)); if (start < first) start = first;
+  return { start, end, lead: clamp(Math.round(+S.adv.verLead || 1), 1, 7) };
+}
+const verKey = q => (App.loc ? App.loc.lat.toFixed(3) + ',' + App.loc.lon.toFixed(3) : '') + '|' + q.start + '|' + q.end + '|' + q.lead;
+async function loadVerify(force) {
+  if (!App.loc || !App.data || App.data.provider !== 'Open-Meteo') return;
+  const q = verQuery(), key = verKey(q);
+  if (!force && App.verKey === key && (App.ver || App.verState === 'loading')) { if (App.ver) loadVerifyGusts(); return; }
+  App.verKey = key; App.verErr = '';
+  const hit = !force && App.verCache.get(key);
+  if (hit) { App.ver = hit; App.verState = 'ok'; renderVerify(); return loadVerifyGusts(); }
+  App.ver = null; App.verState = 'loading'; renderVerify();
+  try {
+    const r = await getVerify(App.loc, q);
+    if (App.verKey !== key) return;
+    App.verCache.set(key, r); if (App.verCache.size > 8) App.verCache.delete(App.verCache.keys().next().value);
+    App.ver = r; App.verState = 'ok';
+  } catch (e) { if (App.verKey !== key) return; App.verState = 'error'; App.verErr = e.message; }
+  renderVerify(); loadVerifyGusts();
+}
+/* ECMWF gusts arrive separately (see getVerifyEcmwfGusts); the other models show meanwhile */
+async function loadVerifyGusts() {
+  const V = App.ver; if (!V || S.adv.verVar !== 'gust' || V.ecg) return;
+  const ec = V.models.find(m => m.id === 'ecmwf_ifs025');
+  if (!ec || ec.v.gust.some(isNum) || V.q.end < VER_RUNS_FROM) { V.ecg = 'none'; return; }
+  V.ecg = 'loading'; renderVerifyBody();
+  let g = null; try { g = await getVerifyEcmwfGusts(V); } catch (e) { g = null; }
+  if (g) ec.v.gust = g;
+  V.ecg = g ? 'ok' : 'none';
+  if (App.ver === V) renderVerifyBody();
+}
+function renderVerify() {
+  const el = $('#advVerify'); if (!el || !App.data) return;
+  if (!el.querySelector('.ver-ctl')) {
+    el.innerHTML = `<div class="card-h"><h2 class="card-t">${ui('target')}${esc(t('verify'))}</h2></div>
+      <p class="card-sub">${esc(t('verIntro'))}</p>
+      <div class="ver-ctl">
+        <label class="fld">${esc(t('verFrom'))}<input type="date" id="verFrom" title="${esc(t('verRange'))}"></label>
+        <label class="fld">${esc(t('verTo'))}<input type="date" id="verTo" title="${esc(t('verRange'))}"></label>
+        <label class="fld">${esc(t('verLead'))}<select id="verLead">${range(1, 8).map(n => `<option value="${n}">${esc(t(n === 1 ? 'verLead1' : 'verLeadN', { n }))}</option>`).join('')}</select></label>
+        <div class="seg" role="group" aria-label="${esc(t('cmpVar'))}">${VER_ORDER.map(k => `<button type="button" data-vervar="${k}">${esc(t('vv_' + k))}</button>`).join('')}</div>
+      </div>
+      <div id="verBody"></div>`;
   }
-  const N = App.normals, o = App.data, D = o.d, di = dayIdx(o), idx = range(di, D.t.length).filter(i => isNum(D.tmax[i]));
-  const doy = i => { const p = TZ.parts(D.t[i] + 6 * HOUR); return doyLeap(p.m, p.d); };
-  const nx = idx.map(i => N.tmax[doy(i)]), nn = idx.map(i => N.tmin[doy(i)]);
-  const anomMax = meanOf(idx.map((i, k) => (isNum(D.tmax[i]) && isNum(nx[k]) ? D.tmax[i] - nx[k] : null)));
-  const anomMin = meanOf(idx.map((i, k) => (isNum(D.tmin[i]) && isNum(nn[k]) ? D.tmin[i] - nn[k] : null)));
-  const fcP = sumOf(pick(D.precip, idx)), nP = sumOf(idx.map(i => N.prcp[doy(i)]));
-  const sign = v => (v >= 0 ? '+' : '−') + fmtN(Math.abs(Units.dt(v)), 1) + '°';
-  const recs = idx.filter((i, k) => isNum(N.rmax[doy(i)]) && D.tmax[i] >= N.rmax[doy(i)]).map(i => dayDate(D.t[i]));
-  const fT = v => fmtN(v, 1) + '°';
-  el.innerHTML = head + `<dl class="kv"><div><dt>${esc(t('climAnomMax'))}</dt><dd>${esc(sign(anomMax))}</dd></div><div><dt>${esc(t('climAnomMin'))}</dt><dd>${esc(sign(anomMin))}</dd></div><div><dt>${esc(t('climPrecip'))}</dt><dd>${esc(F.p(fcP))} / ${esc(F.p(nP))}</dd></div></dl>
-    ${recs.length ? `<p class="card-sub" style="margin-top:10px;color:var(--bad)">${esc(t('climRecord', { d: recs.join(', ') }))}</p>` : ''}
-    <div id="climHost" style="margin-top:10px"></div>
-    <div class="lgd"><span><i style="background:var(--c-cloud);height:8px;opacity:.35"></i>${esc(t('climBand'))}</span><span><i style="background:var(--c-temp)"></i>${esc(t('fcMax'))}</span><span><i style="background:var(--c-rain)"></i>${esc(t('fcMin'))}</span><span><i style="background:var(--bad);opacity:.6"></i>${esc(t('climRecords'))}</span></div>
-    <p class="note">${esc(t('climNote'))}${N.years && N.years < 30 ? ' ' + esc(t('climYears', { n: N.years })) : ''}</p>`;
-  mountChart('clim', $('#climHost'), { times: idx.map(i => D.t[i] + 12 * HOUR), daily: true, pxPerStep: 0, panels: [{ title: t('pTemp'), unit: Units.label.t(), h: 190, series: [
-    { type: 'band', label: t('climBand'), color: '--c-cloud', alpha: 0.28, data: nn.map(cvT), data2: nx.map(cvT), noTip: true },
-    { type: 'line', label: t('climRecMax'), color: '--bad', width: 1, dash: [2, 3], data: idx.map(i => cvT(N.rmax[doy(i)])), fmt: fT },
-    { type: 'line', label: t('climRecMin'), color: '--c-pop', width: 1, dash: [2, 3], data: idx.map(i => cvT(N.rmin[doy(i)])), fmt: fT },
-    { type: 'line', label: t('normMax'), hidden: true, color: '--c-cloud', data: nx.map(cvT), fmt: fT },
-    { type: 'line', label: t('normMin'), hidden: true, color: '--c-cloud', data: nn.map(cvT), fmt: fT },
-    { type: 'line', label: t('fcMax'), color: '--c-temp', width: 2.3, data: pick(D.tmax, idx).map(cvT), fmt: fT },
-    { type: 'line', label: t('fcMin'), color: '--c-rain', width: 2.3, data: pick(D.tmin, idx).map(cvT), fmt: fT }] }] });
+  verSync();
+  renderVerifyBody();
+}
+/* keep the controls in step with the period in use, without touching a field the user is typing in */
+function verSync() {
+  const el = $('#advVerify'); if (!el) return;
+  const q = verQuery(), today = TZ.parts(Date.now()).key, v = VER_ORDER.includes(S.adv.verVar) ? S.adv.verVar : 'gust';
+  for (const [id, val] of [['verFrom', q.start], ['verTo', q.end], ['verLead', String(q.lead)]]) {
+    const f = $('#' + id, el); if (!f) continue;
+    if (f.type === 'date') { f.min = VER_MIN; f.max = today; }
+    if (document.activeElement !== f && f.value !== val) f.value = val;
+  }
+  $$('[data-vervar]', el).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vervar === v)));
+}
+function renderVerifyBody() {
+  const body = $('#verBody'); if (!body || !App.data) return;
+  if (App.data.provider !== 'Open-Meteo') { body.innerHTML = `<div class="empty-state">${esc(t('needOM'))}</div>`; return; }
+  const q = verQuery(), key = verKey(q), V = App.ver;
+  if (!V || App.verKey !== key) { body.innerHTML = lazyBody(App.verKey === key ? App.verState : '', App.verErr, 'verify'); return; }
+  const v = VER_ORDER.includes(S.adv.verVar) ? S.adv.verVar : 'gust', hide = new Set(S.adv.verHide || []);
+  const cols = ['--m1', '--m2', '--m3', '--m4', '--m5', '--m6', '--m7', '--m8'];
+  const conv = { wind: cvW, gust: cvW, temp: cvT, precip: cvP }[v];
+  const unit = v === 'temp' ? Units.label.t() : v === 'precip' ? Units.label.p() : Units.label.w();
+  const dec = v === 'temp' ? 1 : v === 'precip' ? (S.units.precip === 'in' ? 2 : 1) : Units.dec.w(), decS = v === 'temp' || v === 'precip' ? dec : dec + 1;   /* scores get one more decimal than the values */
+  const fmtV = x => fmtN(x, dec) + (v === 'temp' ? '°' : NB + unit);
+  const T = V.t, now = Date.now(); let n = T.findIndex(x => x > now); if (n < 0) n = T.length;
+  const cv = a => a.slice(0, n).map(x => (isNum(x) ? conv(x) : null));
+  const act = cv(V.actual[v]);
+  /* scores: mean absolute error and average bias over the hours both have; rain is scored per whole day */
+  const days = [];
+  if (v === 'precip') { let cur = null; for (let i = 0; i < n; i++) { const k = TZ.parts(T[i]).key; if (!cur || cur.k !== k) days.push(cur = { k, idx: [] }); cur.idx.push(i); } }
+  const score = f => {
+    let s = 0, b = 0, c = 0;
+    const add = (x, y) => { s += Math.abs(x - y); b += x - y; c++; };
+    if (v === 'precip') { for (const d of days) if (d.idx.length >= 20 && d.idx.every(i => isNum(f[i]) && isNum(act[i]))) add(sumOf(d.idx.map(i => f[i])), sumOf(d.idx.map(i => act[i]))); }
+    else for (let i = 0; i < n; i++) if (isNum(f[i]) && isNum(act[i])) add(f[i], act[i]);
+    return c ? { mae: s / c, bias: b / c } : null;
+  };
+  const ms = V.models.map(m => { const f = cv(m.v[v]); return { id: m.id, label: m.label, col: cols[Math.max(0, COMPARE.indexOf(m.id)) % 8], f, sc: score(f) }; });
+  if (n < 2 || !act.some(isNum) || !ms.some(m => m.sc)) { body.innerHTML = `<div class="empty-state">${esc(t('verEmpty'))}</div>`; return; }
+  /* long periods: one point every 3 hours (gusts: the highest of those 3 hours); rain adds up from the start */
+  const long = n > 10 * 24, idx = long ? range(0, n).filter(i => i % 3 === 0) : range(0, n);
+  const line = f => {
+    if (v === 'precip') { let acc = 0; const out = f.map(x => (isNum(x) ? (acc += x) : null)); return idx.map(i => out[i]); }
+    if (v === 'gust' && long) return idx.map(i => maxOf(f.slice(Math.max(0, i - 2), i + 1)));
+    return idx.map(i => f[i]);
+  };
+  const series = [];
+  if (!hide.has('actual')) series.push({ type: 'line', label: t('verActual'), color: '--text', width: 2.6, data: line(act), fmt: fmtV, top: true });
+  for (const m of ms) if (m.sc && !hide.has(m.id)) series.push({ type: 'line', label: m.label, color: m.col, width: 1.5, data: line(m.f), fmt: fmtV });
+  /* legend: actual first, then the models from the most to the least accurate; a click hides or shows a line */
+  const ranked = ms.slice().sort((a, b) => (a.sc ? a.sc.mae : Infinity) - (b.sc ? b.sc.mae : Infinity)), best = ranked[0];
+  const ecLoading = v === 'gust' && V.ecg === 'loading';
+  const chip = (id, label, col, extra, cls = '', off = false, tip = '') => `<button type="button" class="vchip${cls}" data-verm="${id}" aria-pressed="${!hide.has(id)}"${off ? ' disabled' : ''}${tip ? ` title="${esc(tip)}"` : ''}><i style="background:var(${col})"></i><span>${esc(label)}</span>${extra}</button>`;
+  const chips = [chip('actual', t('verActual'), '--text', '', ' act')].concat(ranked.map(m => {
+    if (m.id === 'ecmwf_ifs025' && ecLoading) return chip(m.id, m.label, m.col, `<em>${esc(t('verLoading'))}</em>`, ' none', true);
+    if (!m.sc) return chip(m.id, m.label, m.col, `<em>${esc(t('verNoData'))}</em>`, ' none', true);
+    const b = m.sc.bias, tip = `${t('verBias')}: ${b >= 0 ? '+' : '−'}${fmtN(Math.abs(b), decS)}${v === 'temp' ? '°' : NB + unit} (${t(b >= 0 ? 'verBiasHi' : 'verBiasLo')})`;
+    return chip(m.id, m.label, m.col, `<b>${esc(fmtN(m.sc.mae, decS))}</b>`, m === best ? ' best' : '', false, tip);
+  })).join('');
+  const lead = t(q.lead === 1 ? 'verLead1' : 'verLeadN', { n: q.lead });
+  const note = t('verNote', { lead }) + (v === 'gust' ? ' ' + t('verNoteGust') : v === 'precip' ? ' ' + t('verNotePrecip') : '');
+  let host = $('#verHost', body);
+  if (!host) { body.innerHTML = '<div id="verHost"></div><div class="ver-lgd" role="group"></div><p class="note"></p>'; host = $('#verHost', body); }
+  const lg = $('.ver-lgd', body); lg.setAttribute('aria-label', t('verShow'));
+  lg.innerHTML = `<span class="ver-lh">${esc(t(v === 'precip' ? 'verMaeDay' : 'verMae', { u: unit }))}</span>${chips}`;
+  $('.note', body).textContent = note;
+  mountChart('verify', host, { times: idx.map(i => T[i]), pxPerStep: 0, panels: [{ title: v === 'precip' ? t('verAccP') : t('cv_' + v), unit, h: 220, zeroBase: v !== 'temp', include: v === 'temp' ? null : [0], series }] });
 }
 
 /* ---------- air quality ---------- */
@@ -4862,7 +4989,7 @@ const MapView = {
 const Layout = {
   DEF: {
     basic: [['hourly', 'daily'], ['outlook', 'details', 'activities']],
-    adv: ['advNow', 'advMap', 'advMeteo', 'advAstro', 'advMarine', 'advModels', 'advAQ', 'advEns', 'advClimate', 'advTable', 'advSources'],
+    adv: ['advNow', 'advMap', 'advMeteo', 'advAstro', 'advMarine', 'advModels', 'advAQ', 'advEns', 'advVerify', 'advTable', 'advSources'],
     tiles: ['feels', 'wind', 'humidity', 'uv', 'sun', 'pressure', 'vis', 'precip', 'aq', 'moon', 'sea', 'clouds']
   },
   HOLD_MS: 420, LINE: 4,
@@ -4898,6 +5025,8 @@ const Layout = {
   },
   order(kind) {
     const L = S.layout || {}, def = this.DEF[kind];
+    /* the forecast-accuracy card took the place of the climate-normals card (Dec 2026) */
+    if (kind === 'adv') return this.merge(Array.isArray(L.adv) ? L.adv.map(k => (k === 'advClimate' ? 'advVerify' : k)) : L.adv, def);
     if (kind !== 'basic') return this.merge(L[kind], def);
     const all = def.flat(), seen = new Set();
     const cols = def.map((_, i) => (Array.isArray(L.basic) && Array.isArray(L.basic[i]) ? L.basic[i] : []).filter(k => typeof k === 'string' && all.includes(k) && !seen.has(k) && seen.add(k)));
@@ -5129,7 +5258,7 @@ const Layout = {
    App controller: state, loading, modes, sheets, events, start-up
    ===================================================================== */
 const App = {
-  loc: null, data: null, aq: null, aqState: '', marine: null, marineState: '', ens: null, ensState: '', models: null, modelsState: '', normals: null, normalsState: '',
+  loc: null, data: null, aq: null, aqState: '', marine: null, marineState: '', ens: null, ensState: '', models: null, modelsState: '', ver: null, verState: '', verErr: '', verKey: '', verRange: null, verCache: new Map(), verT: 0,
   alerts: [], mode: S.mode === 'advanced' ? 'advanced' : 'basic', reqId: 0, speaking: false, extrasFor: '', extrasAt: 0
 };
 const keyOf = l => (l ? (+l.lat).toFixed(2) + ',' + (+l.lon).toFixed(2) : '');
@@ -5195,7 +5324,7 @@ async function setLocation(loc, opts = {}) {
   Store.set('lastLoc', slimLoc(App.loc));
   if (!opts.noRecent && !loc.approx) Recents.add(App.loc);
   if (keyOf(App.loc) !== prev) {
-    Object.assign(App, { aq: null, aqState: '', marine: null, marineState: '', ens: null, ensState: '', models: null, modelsState: '', normals: null, normalsState: '', ensFor: '', modelsFor: '', normalsFor: '', extrasFor: '' });
+    Object.assign(App, { aq: null, aqState: '', marine: null, marineState: '', ens: null, ensState: '', models: null, modelsState: '', ver: null, verState: '', verKey: '', ensFor: '', modelsFor: '', extrasFor: '' });
     if (MapView.map) MapView.grid = null;
   }
   renderLocName(); updateHash();
@@ -5404,7 +5533,7 @@ async function share() {
   if (navigator.share) { try { await navigator.share({ title: 'Isobar · ' + App.loc.name, text, url: url || undefined }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text + (url ? '\n' + url : '')); toast(t('copied')); } catch (e) { toast(t('shareFail')); }
 }
-function clearCache() { Cache.clearAll(); App.normals = null; App.normalsState = ''; toast(t('cacheCleared')); if (App.mode === 'advanced') renderClimate(); }
+function clearCache() { Cache.clearAll(); App.verCache.clear(); toast(t('cacheCleared')); }
 function makeTouchIcon() {
   try {
     const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d');
@@ -5462,7 +5591,10 @@ function bindEvents() {
     if (d.range) { S.adv.range = d.range; saveSettings(); renderMeteogram(); return renderTable(); }
     if (d.astep) { S.adv.step = +d.astep; saveSettings(); renderMeteogram(); return renderTable(); }
     if (d.panel) { const p = S.adv.panels; S.adv.panels = p.includes(d.panel) ? p.filter(x => x !== d.panel) : PANEL_ORDER.filter(k => k === d.panel || p.includes(k)); saveSettings(); return renderMeteogram(); }
-    if (d.load) { if (d.load === 'normals') App.normalsFor = ''; else App[d.load + 'For'] = ''; return loadExtra(d.load); }
+    if (d.load === 'verify') return loadVerify(true);
+    if (d.load) { App[d.load + 'For'] = ''; return loadExtra(d.load); }
+    if (d.vervar) { S.adv.verVar = d.vervar; saveSettings(); renderVerify(); return loadVerifyGusts(); }
+    if (d.verm) { const h = new Set(S.adv.verHide || []); if (h.has(d.verm)) h.delete(d.verm); else h.add(d.verm); S.adv.verHide = [...h]; saveSettings(); return renderVerifyBody(); }
     if (d.aqi) { S.aqi = d.aqi; saveSettings(); renderAQCard(); return renderFooter(); }
     if (d.layer) { S.adv.layer = d.layer; saveSettings(); MapView.renderCard(); return MapView.applyLayer(); }
     if (d.mtoggle) { S.adv[d.mtoggle] = !S.adv[d.mtoggle]; saveSettings(); el.setAttribute('aria-pressed', String(S.adv[d.mtoggle])); if (d.mtoggle === 'grey') return MapView.setBase(); MapView.drawField(); return MapView.restartParticles(); }
@@ -5486,7 +5618,15 @@ function bindEvents() {
     if (el.id === 'sModel' || el.id === 'advModel') { S.adv.model = v; saveSettings(); const c = Cache.get(App.loc, v); if (c) { App.data = c; renderAll(); } return refresh(); }
     if (el.id === 'mapBase') { S.adv.base = v; saveSettings(); return MapView.setBase(); }
     if (el.id === 'cmpVar') { S.adv.cmpVar = v; saveSettings(); return renderModels(); }
+    if (el.id === 'verFrom' || el.id === 'verTo') {
+      if (!v) return;
+      const q = verQuery(); App.verRange = { start: el.id === 'verFrom' ? v : q.start, end: el.id === 'verTo' ? v : q.end };
+      clearTimeout(App.verT); App.verT = setTimeout(() => loadVerify(), 500);   /* typing a date changes it digit by digit */
+      return;
+    }
+    if (el.id === 'verLead') { S.adv.verLead = +v; saveSettings(); return loadVerify(); }
   });
+  document.addEventListener('focusout', e => { if (e.target.id === 'verFrom' || e.target.id === 'verTo') setTimeout(verSync, 0); });
   document.addEventListener('input', e => {
     if (e.target.id === 'mapTime') MapView.onTime(+e.target.value);
     if (e.target.id === 'sFade') { S.adv.fade = +e.target.value; const o = $('#sFadeV'); if (o) o.textContent = fmtPct(S.adv.fade); MapView.drawField(); }
@@ -5528,6 +5668,7 @@ function init() {
   applyLang(); applyTheme(); setStaticTexts();
   $('#heroIso').innerHTML = isobarSvg();
   HeroFX.init(); makeTouchIcon(); bindEvents(); FullCard.init(); Layout.init();
+  for (const k of Store.keys('clim:')) Store.del(k);   /* climate normals cached by the card this one replaced */
   const fromHash = parseHash(), last = Store.get('lastLoc', null);
   Net.listeners.add(debounce(() => { if (App.mode === 'advanced' && App.data && $('#advSources')) renderSources(); }, 600));
   if (fromHash) {

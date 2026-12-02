@@ -516,47 +516,51 @@ async function getModels(loc) {
   if (!out.models.length) throw new Error(t('errNoData'));
   return out;
 }
-/* ---------- climate normals 1991–2020 (ERA5) ----------
-   One small request per year for a 52-day window around today keeps each
-   call light under Open-Meteo's free rate limits (a single 30-year request
-   would count as hundreds of calls). Cached on the device for 14 days. */
-const doyLeap = (m, d) => [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335][m - 1] + d - 1;
-async function getNormals(loc) {
-  const key = 'clim:' + (Math.round(loc.lat * 4) / 4) + ',' + (Math.round(loc.lon * 4) / 4);
-  const c = Store.get(key, null); if (c && c.v === 2 && Date.now() - c.at < 14 * DAY) return c;
-  const s0 = new Date(Date.now() - 12 * DAY), M0 = s0.getUTCMonth(), D0 = s0.getUTCDate();
-  const iso = ms => new Date(ms).toISOString().slice(0, 10);
-  const sx = new Float64Array(366), sn = new Float64Array(366), sp = new Float64Array(366), cnt = new Float64Array(366), cp = new Float64Array(366);
-  const rx = new Array(366).fill(-Infinity), rn = new Array(366).fill(Infinity);
-  const queue = range(1991, 2021); let ok = 0, lastErr = null;
-  const add = j => {
-    const D = j.daily || {}, T = D.time || [];
-    for (let i = 0; i < T.length; i++) {
-      const [, mm, dd] = String(T[i]).split('-').map(Number), base = doyLeap(mm, dd);
-      const tx = num(D.temperature_2m_max && D.temperature_2m_max[i]), tn = num(D.temperature_2m_min && D.temperature_2m_min[i]), pr = num(D.precipitation_sum && D.precipitation_sum[i]);
-      for (let w = -7; w <= 7; w++) {
-        const k = (base + w + 366) % 366;
-        if (isNum(tx) && isNum(tn)) { sx[k] += tx; sn[k] += tn; cnt[k]++; if (tx > rx[k]) rx[k] = tx; if (tn < rn[k]) rn[k] = tn; }
-        if (isNum(pr)) { sp[k] += pr; cp[k]++; }
-      }
-    }
-  };
+/* ---------- forecast accuracy: past forecasts against what happened ----------
+   Forecasts: Open-Meteo's previous-runs archive keeps, for every hour, what each model said
+   N days before it (variables named …_previous_dayN). ECMWF and JMA keep no gusts there; ECMWF's
+   gusts are collected from single archived runs instead (00 and 12 UTC, N days ahead).
+   "Actual": Open-Meteo's historical weather, which comes from the ECMWF IFS analysis. */
+const VER_VARS = { wind: 'wind_speed_10m', gust: 'wind_gusts_10m', temp: 'temperature_2m', precip: 'precipitation' };
+const VER_MIN = '2024-01-01', VER_MAX_DAYS = 31, VER_RUNS_FROM = '2024-03-14';
+async function getVerify(loc, q) {
+  const base = { latitude: loc.lat.toFixed(4), longitude: loc.lon.toFixed(4), start_date: q.start, end_date: q.end, timezone: 'auto', timeformat: 'unixtime' };
+  const keys = Object.keys(VER_VARS), vars = keys.map(k => VER_VARS[k]), suf = '_previous_day' + q.lead;
+  const [P, A] = await Promise.all([
+    omGet('https://previous-runs-api.open-meteo.com/v1/forecast', { ...base, hourly: vars.map(v => v + suf).join(','), models: COMPARE.join(',') }, 'Open-Meteo previous runs', { timeout: 30000 }),
+    omGet('https://archive-api.open-meteo.com/v1/archive', { ...base, hourly: vars.join(',') }, 'Open-Meteo Historical', { timeout: 30000 })
+  ]);
+  const PH = P.hourly || {}, AH = A.hourly || {}, T = (AH.time || PH.time || []).map(s => s * 1000), now = Date.now();
+  if (!T.length) throw new Error(t('errNoData'));
+  /* line every series up on the archive's hours; nothing after now counts as "happened" */
+  const align = (H, arr) => { const at = new Map((H.time || []).map((s, i) => [s * 1000, i])); return T.map(x => { const i = at.get(x); return i == null || x > now || !arr ? null : num(arr[i]); }); };
+  const actual = {}; keys.forEach((k, i) => { actual[k] = align(AH, AH[vars[i]]); });
+  const used = P._req && P._req.models ? P._req.models.split(',') : COMPARE;
+  const models = used.map(id => {
+    const v = {}; keys.forEach((k, i) => { const name = vars[i] + suf; v[k] = align(PH, PH[name + '_' + id] || (used.length === 1 ? PH[name] : null)); });
+    return { id, label: modelLabel(id), v };
+  });
+  return { t: T, actual, models, q: { ...q }, lat: loc.lat, lon: loc.lon };
+}
+/* ECMWF gusts at the same lead: for each hour, the 00 or 12 UTC run that started N days (and up
+   to 12 hours) earlier. About two requests per day of the period, four at a time. */
+async function getVerifyEcmwfGusts(V) {
+  const H12 = 12 * HOUR, now = Date.now(), lead = V.q.lead, runs = new Map();
+  V.t.forEach((x, i) => { if (x > now) return; const c = Math.floor((x - lead * DAY) / H12) * H12; if (!runs.has(c)) runs.set(c, []); runs.get(c).push(i); });
+  const out = V.t.map(() => null), queue = [...runs.entries()];
+  const iso = ms => new Date(ms).toISOString().slice(0, 16);
   const worker = async () => {
     while (queue.length) {
-      const y = queue.shift(), st = Date.UTC(y, M0, D0);
+      const [c, idx] = queue.shift();
       try {
-        add(await omGet('https://archive-api.open-meteo.com/v1/archive', { latitude: loc.lat.toFixed(3), longitude: loc.lon.toFixed(3), start_date: iso(st), end_date: iso(st + 51 * DAY), daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum', timezone: 'GMT' }, 'Open-Meteo Historical', { timeout: 20000 }));
-        ok++;
-      } catch (e) { lastErr = e; if (e.status === 429) queue.length = 0; }
+        const j = await omGet('https://single-runs-api.open-meteo.com/v1/forecast', { latitude: V.lat.toFixed(4), longitude: V.lon.toFixed(4), hourly: 'wind_gusts_10m', models: 'ecmwf_ifs', run: iso(c), forecast_days: lead + 2, timezone: 'GMT', timeformat: 'unixtime' }, 'Open-Meteo single runs', { timeout: 20000 });
+        const H = j.hourly || {}, at = new Map((H.time || []).map((s, k) => [s * 1000, k])), g = H.wind_gusts_10m || [];
+        for (const i of idx) { const k = at.get(V.t[i]); if (k != null) out[i] = num(g[k]); }
+      } catch (e) { if (e.status === 429) queue.length = 0; }
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
-  if (ok < 10 || !cnt.some(v => v > 0)) throw lastErr || new Error(t('errNoData'));
-  const r1 = v => Math.round(v * 10) / 10;
-  const out = { v: 2, at: Date.now(), years: ok, tmax: [], tmin: [], prcp: [], rmax: [], rmin: [] };
-  for (let k = 0; k < 366; k++) { out.tmax.push(cnt[k] ? r1(sx[k] / cnt[k]) : null); out.tmin.push(cnt[k] ? r1(sn[k] / cnt[k]) : null); out.prcp.push(cp[k] ? Math.round(sp[k] / cp[k] * 100) / 100 : null); out.rmax.push(isFinite(rx[k]) ? r1(rx[k]) : null); out.rmin.push(isFinite(rn[k]) ? r1(rn[k]) : null); }
-  Store.set(key, out);
-  return out;
+  return out.some(isNum) ? out : null;
 }
 /* ---------- forecast grid for the map ---------- */
 async function getGrid(b, nx, ny) {

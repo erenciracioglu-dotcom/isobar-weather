@@ -14,6 +14,7 @@ __pycache__/
 test/shots/
 test/shots2/
 test/shots3/
+test/shots4/
 test/report*.json
 
 # Optional local test fonts (see test/mocks.py)

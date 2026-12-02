@@ -119,7 +119,9 @@ class TimeChart {
       for (const d of days) { if (d.i === 0) continue; const xx = Math.round(d.x) + 0.5; ctx.moveTo(xx, top); ctx.lineTo(xx, bot); }
       ctx.stroke();
       ctx.strokeStyle = css.grid2; ctx.beginPath(); ctx.moveTo(TC.padL, bot + 0.5); ctx.lineTo(W - TC.padR, bot + 0.5); ctx.stroke();
-      for (const s of P.series) {
+      /* series marked top (e.g. the observed line) are drawn last, over the others */
+      const drawn = P.series.some(s => s.top) ? P.series.filter(s => !s.top).concat(P.series.filter(s => s.top)) : P.series;
+      for (const s of drawn) {
         if (s.hidden) continue;
         const YY = s.axis === 'right' ? Y2 : Y, color = colorOf(s.color, css);
         if (s.type === 'line') this.line(T, s.data, X, YY, color, s.width || 2, s.dash);
@@ -156,7 +158,9 @@ class TimeChart {
     }
     else {
       const hrs = [1, 2, 3, 6, 12, 24].find(hh => (hh * HOUR) / (t1 - t0) * plotW >= 42) || 24;
-      for (let i = 0; i < n; i++) { const p = TZ.parts(T[i]); if (p.mi !== 0 || p.h % hrs !== 0 || (hrs === 24 && p.h !== 0)) continue; if (p.h === 0 && hrs < 24) continue; ctx.fillText(hrs >= 24 ? fmtWeekday(T[i] + 6 * HOUR) : fmtHour(T[i]), X(T[i]), lastBot + 14); }
+      /* long periods: label every few days with the date so the labels never overlap */
+      const every = hrs === 24 ? Math.max(1, Math.ceil(46 / (DAY / (t1 - t0) * plotW))) : 1; let k = 0;
+      for (let i = 0; i < n; i++) { const p = TZ.parts(T[i]); if (p.mi !== 0 || p.h % hrs !== 0 || (hrs === 24 && p.h !== 0)) continue; if (p.h === 0 && hrs < 24) continue; if (every > 1 && k++ % every) continue; ctx.fillText(hrs >= 24 ? (every > 1 ? fmtDM(T[i]) : fmtWeekday(T[i] + 6 * HOUR)) : fmtHour(T[i]), X(T[i]), lastBot + 14); }
     }
     ctx.textAlign = 'left';
     this.drawAxis();

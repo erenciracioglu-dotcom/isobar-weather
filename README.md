@@ -35,7 +35,7 @@ Isobar iki uygulamayı bir arada sunar: her gün bakılan sade bir hava uygulama
 - Model karşılaştırması: 8 küresel model, sıcaklık, rüzgâr, hamle ya da yağış için
 - Hava kalitesi ve polen
 - Tahmin güveni: aynı modelin onlarca çalıştırmasının yayılımı ve günlük yağış olasılığı
-- 1991–2020 normalleriyle karşılaştırma
+- Tahmin isabeti: seçtiğiniz geçmiş dönemde (varsayılan son 1 hafta, en fazla 31 gün) modellerin 1–7 gün önceden ne tahmin ettiği ve gerçekte ne olduğu; rüzgâr, hamle, sıcaklık ya da yağış için. Lejantta bir modelin adına tıklayınca çizgisi gizlenir ya da yeniden görünür. Her modelin ortalama hatası adının yanında yazar, en isabetli model başta.
 - Saatlik veri tablosu ve CSV dışa aktarma
 
 Grafik ve tablo içeren kartlar sağ üst köşedeki düğmeyle tam ekran açılır (bilgisayarda düğme imleç kartın üstüne gelince görünür).
@@ -58,13 +58,13 @@ Birimler tek dokunuşla değişir: °C/°F; km/h, m/s, mph, knot, Beaufort; mm/i
 | Hava kalitesi, polen | Open-Meteo (CAMS) |
 | Deniz | Open-Meteo Marine |
 | Tahmin güveni | Open-Meteo Ensemble: ECMWF IFS → GFS → ICON |
-| İklim normalleri | Open-Meteo Archive (ERA5, 1991–2020) |
+| Tahmin isabeti | Geçmiş tahminler: Open-Meteo Previous Runs (ECMWF hamleleri: Single Runs); gerçekleşen: Open-Meteo Historical Weather (ECMWF IFS analizi) |
 | Harita | Leaflet; altlık Esri ve OpenTopoMap; radar RainViewer; uydu NASA GIBS |
 | Yer arama | Open-Meteo → Photon → Nominatim; yer adı BigDataCloud → Nominatim |
 
 ### Geliştirme
 
-`index.html` derlenmiş dosyadır; kaynak `src/` klasöründe. `python build.py` parçaları birleştirip `index.html`'i yeniden yazar, Node ile sözdizimini ve çeviri anahtarlarını denetler. Testler bütün servisleri taklit eder, ağ gerektirmez: `pip install playwright`, `python -m playwright install chromium`, ardından `python test/run2.py` (ilk turun testleri `test/run.py`, kart taşıma testleri `test/run3.py`).
+`index.html` derlenmiş dosyadır; kaynak `src/` klasöründe. `python build.py` parçaları birleştirip `index.html`'i yeniden yazar, Node ile sözdizimini ve çeviri anahtarlarını denetler. Testler bütün servisleri taklit eder, ağ gerektirmez: `pip install playwright`, `python -m playwright install chromium`, ardından `python test/run2.py` (ilk turun testleri `test/run.py`, kart taşıma testleri `test/run3.py`, tahmin isabeti testleri `test/run4.py`).
 
 ### Hakkında
 
@@ -96,7 +96,7 @@ Isobar is two apps in one: a plain everyday weather app, and a panel for people 
 - Model comparison: 8 global models, for temperature, wind, gusts or precipitation
 - Air quality and pollen
 - Forecast confidence: the spread of dozens of runs of the same model, and the daily chance of rain
-- Comparison with the 1991–2020 normals
+- Forecast accuracy: for a past period you choose (the last week by default, up to 31 days), what each model forecast 1 to 7 days ahead and what actually happened, for wind, gusts, temperature or precipitation. Click a model in the legend to hide its line or show it again. Each model's average error is shown next to its name, with the most accurate model first.
 - An hourly data table with CSV export
 
 Cards with charts and tables open full screen from the button in their top-right corner (on a computer it shows when the pointer is over the card).
@@ -119,13 +119,13 @@ Units switch with one tap: °C/°F; km/h, m/s, mph, knots, Beaufort; mm/in; hPa,
 | Air quality, pollen | Open-Meteo (CAMS) |
 | Marine | Open-Meteo Marine |
 | Forecast confidence | Open-Meteo Ensemble: ECMWF IFS → GFS → ICON |
-| Climate normals | Open-Meteo Archive (ERA5, 1991–2020) |
+| Forecast accuracy | Past forecasts: Open-Meteo Previous Runs (ECMWF gusts: Single Runs); actual: Open-Meteo Historical Weather (ECMWF IFS analysis) |
 | Map | Leaflet; base maps from Esri and OpenTopoMap; radar from RainViewer; satellite from NASA GIBS |
 | Place search | Open-Meteo → Photon → Nominatim; place names from BigDataCloud → Nominatim |
 
 ### Development
 
-`index.html` is the built file; the source is in `src/`. `python build.py` joins the parts, rewrites `index.html`, and uses Node to check the syntax and the translation keys. The tests mock every service and need no network: `pip install playwright`, `python -m playwright install chromium`, then `python test/run2.py` (the first round's tests are in `test/run.py`, the card-moving tests in `test/run3.py`).
+`index.html` is the built file; the source is in `src/`. `python build.py` joins the parts, rewrites `index.html`, and uses Node to check the syntax and the translation keys. The tests mock every service and need no network: `pip install playwright`, `python -m playwright install chromium`, then `python test/run2.py` (the first round's tests are in `test/run.py`, the card-moving tests in `test/run3.py`, the forecast-accuracy tests in `test/run4.py`).
 
 ### About
 

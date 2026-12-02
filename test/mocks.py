@@ -212,7 +212,59 @@ def models(q):
         d[f'wind_gusts_10m_max_{m}'] = [round(x * 1.6, 1) if x is not None else None for x in d[f'wind_speed_10m_max_{m}']]
     return {'latitude': 40.4, 'longitude': 27.3, 'timezone': 'Europe/Istanbul', 'hourly': h, 'daily': d}
 
+# ---------- forecast accuracy: one made-up "truth" shared by the archive and the past forecasts ----------
+TZ_OFF = 3 * 3600   # Europe/Istanbul
+
+def truth(ts):
+    r = random.Random(ts)
+    hl = ((ts + TZ_OFF) // 3600) % 24
+    temp = 12 + 6 * math.sin(2 * math.pi * (hl - 9) / 24) + 3 * math.sin(2 * math.pi * ts / (5 * DAYSEC)) + r.gauss(0, 0.5)
+    wind = max(0.0, 15 + 10 * math.sin(2 * math.pi * ts / (3.3 * DAYSEC)) + 4 * math.sin(2 * math.pi * hl / 24) + r.gauss(0, 1.5))
+    gust = wind * 1.55 + abs(r.gauss(0, 2))
+    wet = math.sin(2 * math.pi * ts / (4 * DAYSEC)) > 0.7
+    precip = round(r.uniform(0.2, 2.2), 1) if wet and r.random() < 0.8 else 0.0
+    return {'temperature_2m': round(temp, 1), 'wind_speed_10m': round(wind, 1), 'wind_gusts_10m': round(gust, 1), 'precipitation': precip}
+
+def local_hours(q):
+    import datetime as dt
+    s = dt.date.fromisoformat(q['start_date'][0]); e = dt.date.fromisoformat(q['end_date'][0])
+    t0 = int(dt.datetime(s.year, s.month, s.day, tzinfo=dt.timezone.utc).timestamp()) - TZ_OFF
+    t1 = int(dt.datetime(e.year, e.month, e.day, tzinfo=dt.timezone.utc).timestamp()) - TZ_OFF + DAYSEC
+    return list(range(t0, t1, 3600))
+
+NO_GUSTS = ('ecmwf_ifs025', 'ecmwf_aifs025_single', 'jma_seamless')
+
+def guess(model, lead, var, ts):
+    """what a model "said" lead days before: the truth plus a model bias and noise that grows with lead"""
+    mr = random.Random(f'{model}|{var}')
+    bias = {'temperature_2m': mr.uniform(-1.2, 1.2), 'wind_speed_10m': mr.uniform(-3, 3), 'wind_gusts_10m': mr.uniform(-5, 5), 'precipitation': 0}[var]
+    spread = {'temperature_2m': 0.8, 'wind_speed_10m': 2.5, 'wind_gusts_10m': 4, 'precipitation': 0.6}[var] * (0.6 + 0.35 * lead) * mr.uniform(0.6, 1.4)
+    r = random.Random(f'{model}|{var}|{lead}|{ts}')
+    v = truth(ts)[var] + bias + r.gauss(0, spread)
+    if var == 'precipitation': v = max(0.0, truth(ts)[var] * mr.uniform(0.5, 1.6) + (r.random() < 0.05) * r.uniform(0, 1))
+    elif var != 'temperature_2m': v = max(0.0, v)
+    return round(v, 1)
+
+def previous_runs(q):
+    T = local_hours(q); ms = q['models'][0].split(','); h = {'time': T}
+    for name in q['hourly'][0].split(','):
+        var, lead = name.rsplit('_previous_day', 1); lead = int(lead)
+        for m in ms:
+            h[f'{name}_{m}'] = [None if var == 'wind_gusts_10m' and m in NO_GUSTS else guess(m, lead, var, ts) for ts in T]
+    return {'latitude': 40.4, 'longitude': 27.3, 'timezone': 'Europe/Istanbul', 'hourly': h}
+
+def single_runs(q):
+    import datetime as dt
+    run = int(dt.datetime.fromisoformat(q['run'][0]).replace(tzinfo=dt.timezone.utc).timestamp())
+    T = list(range(run, run + int(q.get('forecast_days', ['3'])[0]) * DAYSEC, 3600))
+    lead = lambda ts: max(1, (ts - run) // DAYSEC)
+    return {'latitude': 40.4, 'longitude': 27.3, 'timezone': 'GMT', 'hourly': {'time': T, 'wind_gusts_10m': [guess('ecmwf_ifs', lead(ts), 'wind_gusts_10m', ts) for ts in T]}}
+
 def archive(q):
+    if 'hourly' in q:
+        T = local_hours(q); h = {'time': T}
+        for var in q['hourly'][0].split(','): h[var] = [truth(ts)[var] for ts in T]
+        return {'latitude': 40.4, 'longitude': 27.3, 'timezone': 'Europe/Istanbul', 'hourly': h}
     import datetime as dt
     s = dt.date.fromisoformat(q['start_date'][0]); e = dt.date.fromisoformat(q['end_date'][0])
     days = []; tx = []; tn = []; pr = []
@@ -258,7 +310,7 @@ def metno(q):
 class Router:
     def __init__(self, fail=(), dry=False):
         self.dry = dry
-        self.fail = set(fail); self.calls = []; self.rejected_once = False; self.unmocked = []; self.tiles = set(); self.models_seen = []
+        self.fail = set(fail); self.calls = []; self.urls = []; self.rejected_once = False; self.unmocked = []; self.tiles = set(); self.models_seen = []
         self.leaflet = (ROOT / 'vendor/leaflet/leaflet.js').read_bytes()
         # Optional: put bricolage.woff2, bricolage-ext.woff2, hanken.woff2 and hanken-ext.woff2
         # (latin / latin-ext subsets from Fontsource) in vendor/fonts to mock Google Fonts.
@@ -303,7 +355,9 @@ class Router:
         if host == 'air-quality-api.open-meteo.com': return J(air_quality(q))
         if host == 'marine-api.open-meteo.com': return J(marine(q))
         if host == 'ensemble-api.open-meteo.com': return J(ensemble(q))
-        if host == 'archive-api.open-meteo.com': return J(archive(q))
+        if host == 'archive-api.open-meteo.com': self.urls.append(url); return J(archive(q))
+        if host == 'previous-runs-api.open-meteo.com': self.urls.append(url); return J(previous_runs(q))
+        if host == 'single-runs-api.open-meteo.com': self.urls.append(url); return J(single_runs(q))
         if host == 'geocoding-api.open-meteo.com': return J(geocode(q))
         if host == 'api.met.no': return J(metno(q))
         if host == 'api.bigdatacloud.net': return J({'city': 'Biga', 'locality': 'Karabiga', 'principalSubdivision': 'Çanakkale', 'countryName': 'Türkiye', 'countryCode': 'TR'})

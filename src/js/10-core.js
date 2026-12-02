@@ -58,7 +58,7 @@ const DEFAULTS = {
   units: { temp: 'C', wind: 'kmh', precip: 'mm', pressure: 'hPa', dist: 'km', time: '24' },
   aqi: 'eu', theme: 'auto', lang: 'tr', anim: true, mode: 'basic',
   hourStep: 1, dailyView: 'daily', activity: 'running', heatmap: 'temp',
-  adv: { range: '7d', step: 1, model: 'best_match', panels: ['temp', 'precip', 'wind'], layer: 'temp', base: 'auto', particles: true, labels: true, scale: 'local', grey: false, cmpVar: 'temp', playMs: 1500, fade: 30, autoGrid: true },
+  adv: { range: '7d', step: 1, model: 'best_match', panels: ['temp', 'precip', 'wind'], layer: 'temp', base: 'auto', particles: true, labels: true, scale: 'local', grey: false, cmpVar: 'temp', playMs: 1500, fade: 30, autoGrid: true, verVar: 'gust', verLead: 1, verHide: [] },
   layout: { basic: null, adv: null, tiles: null }   /* card and tile order the user dragged into place; null = default (see Layout) */
 };
 /* time per frame when the map plays (ms), chosen in Settings */
@@ -350,6 +350,7 @@ const UI = {
   table: 'M4 5h16v14H4ZM4 10h16M4 15h16M10 5v14',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2',
   calendar: 'M4 6h16v14H4ZM4 10h16M8 3v5M16 3v5',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM12 12h.01',
   run: 'M13 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM7 21l3-6 3 2v5M10 15l2-5 4 3h3M12 10L8.5 9 6 12',
   bike: 'M6 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 15l4-7h5l3 7M10 8l2 7h-6M14 5h2',
   hike: 'M3 20l6-10 4 6 3-4 5 8ZM9 10l2-3',
@@ -377,7 +378,7 @@ const ui = (name, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hi
    Uses the Fullscreen API where it exists, otherwise (iPhone) the card covers the window. A MutationObserver puts the
    button back whenever a card re-renders its contents. */
 const FullCard = {
-  IDS: ['hourly', 'daily', 'activities', 'advNow', 'advMap', 'advMeteo', 'advAstro', 'advMarine', 'advModels', 'advAQ', 'advEns', 'advClimate', 'advTable'],
+  IDS: ['hourly', 'daily', 'activities', 'advNow', 'advMap', 'advMeteo', 'advAstro', 'advMarine', 'advModels', 'advAQ', 'advEns', 'advVerify', 'advTable'],
   card: null,
   init() {
     const mo = new MutationObserver(list => { for (const m of list) { const c = m.target; if (c.nodeType === 1 && c.classList.contains('card') && this.IDS.includes(c.id)) { this.ensure(c); if (c === this.card) this.scheduleFit(); } } });

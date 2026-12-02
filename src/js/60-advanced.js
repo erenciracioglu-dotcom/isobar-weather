@@ -1,6 +1,6 @@
 /* =====================================================================
    Advanced mode: readout, meteogram, ensemble, model comparison,
-   climate normals, air quality, marine, astronomy, data table, sources
+   forecast accuracy, air quality, marine, astronomy, data table, sources
    ===================================================================== */
 const Charts = new Map();
 function mountChart(id, host, cfg) { const old = Charts.get(id); if (old && old.host === host && host.isConnected && host.firstElementChild) { old.update(cfg); return old; } if (old) old.destroy(); const c = new TimeChart(host, cfg); Charts.set(id, c); return c; }
@@ -20,7 +20,7 @@ function ensureAdvSkeleton() {
     <section class="card" id="advModels"></section>
     <section class="card" id="advAQ"></section>
     <section class="card" id="advEns"></section>
-    <section class="card" id="advClimate"></section>
+    <section class="card" id="advVerify"></section>
     <section class="card span2" id="advTable"></section>
     <section class="card span2" id="advSources"></section></div>`;
   Layout.apply('adv');
@@ -29,7 +29,7 @@ function ensureAdvSkeleton() {
 function renderAdvanced() {
   ensureAdvSkeleton();
   renderAdvNow(); MapView.renderCard(); renderMeteogram();
-  renderEnsemble(); renderModels(); renderClimate(); renderAQCard(); renderMarineCard(); renderAstro(); renderTable(); renderSources();
+  renderEnsemble(); renderModels(); renderVerify(); renderAQCard(); renderMarineCard(); renderAstro(); renderTable(); renderSources();
   Lazy.observe();
 }
 
@@ -37,15 +37,16 @@ function renderAdvanced() {
 const Lazy = {
   io: null,
   observe() {
-    if (!('IntersectionObserver' in window)) { ['advEns', 'advModels'].forEach(id => this.trigger(id)); return; }
+    if (!('IntersectionObserver' in window)) { ['advEns', 'advModels', 'advVerify'].forEach(id => this.trigger(id)); return; }
     if (this.io) this.io.disconnect();
     this.io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) this.trigger(e.target.id); }), { rootMargin: '200px' });
-    ['advEns', 'advModels', 'advMap'].forEach(id => { const el = document.getElementById(id); if (el) this.io.observe(el); });
+    ['advEns', 'advModels', 'advVerify', 'advMap'].forEach(id => { const el = document.getElementById(id); if (el) this.io.observe(el); });
   },
   trigger(id) {
     if (App.mode !== 'advanced' || !App.data || App.data.provider !== 'Open-Meteo') { if (id === 'advMap') MapView.activate(); return; }
     if (id === 'advEns') loadExtra('ens');
     else if (id === 'advModels') loadExtra('models');
+    else if (id === 'advVerify') loadVerify();
     else if (id === 'advMap') MapView.activate();
   }
 };
@@ -53,10 +54,10 @@ async function loadExtra(kind) {
   const key = kind + 'For', locKey = App.loc ? App.loc.lat.toFixed(3) + ',' + App.loc.lon.toFixed(3) : '';
   if (App[key] === locKey && (App[kind] || App[kind + 'State'] === 'loading')) return;
   App[key] = locKey; App[kind + 'State'] = 'loading'; App[kind] = null;
-  const render = { ens: renderEnsemble, models: renderModels, normals: renderClimate }[kind];
+  const render = { ens: renderEnsemble, models: renderModels }[kind];
   render();
   try {
-    const fn = { ens: getEnsemble, models: getModels, normals: getNormals }[kind];
+    const fn = { ens: getEnsemble, models: getModels }[kind];
     const r = await fn(App.loc);
     if (App[key] !== locKey) return;
     App[kind] = r; App[kind + 'State'] = 'ok';
@@ -245,36 +246,129 @@ function renderModels() {
   mountChart('models', $('#modelsHost'), { times: T, now, pxPerStep: 9, scrollTo: now - 12 * HOUR, panels: [{ title: cfg.title, unit: cfg.unit, h: 190, zeroBase: v !== 'temp', include: v === 'temp' ? null : [0], series: M.models.map((m, k) => ({ type: 'line', label: m.label, color: cols[k % 8], width: 1.6, data: cfg.series(m), fmt: cfg.fmtTip })) }] });
 }
 
-/* ---------- climate normals ---------- */
-function renderClimate() {
-  const el = $('#advClimate'); if (!el) return;
-  const head = `<div class="card-h"><h2 class="card-t">${ui('calendar')}${esc(t('climate'))}</h2></div>`;
-  if (!App.normals) {
-    el.innerHTML = head + `<p class="card-sub">${esc(t('climIntro'))}</p>` + (App.normalsState === 'loading' ? '<div class="skel"></div>' : App.normalsState === 'error' ? `<div class="empty-state">${esc(t('loadFailed'))} ${esc(App.normalsErr || '')}<button class="btn small" type="button" data-load="normals">${esc(t('retry'))}</button></div>` : `<div class="empty-state"><button class="btn primary small" type="button" data-load="normals">${ui('download')}${esc(t('climLoad'))}</button><span>${esc(t('climLoadNote'))}</span></div>`);
-    return;
+/* ---------- forecast accuracy: what the models said N days before, against what happened ---------- */
+const VER_ORDER = ['wind', 'gust', 'temp', 'precip'];
+const dayKeyAdd = (key, n) => new Date(Date.parse(key + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+/* the period on screen: the last week by default, at most 31 days, from January 2024 up to today */
+function verQuery() {
+  const today = TZ.parts(Date.now()).key, R = App.verRange || { start: dayKeyAdd(today, -7), end: today };
+  let start = R.start, end = R.end;
+  if (start > end) [start, end] = [end, start];
+  end = end > today ? today : end < VER_MIN ? VER_MIN : end;
+  if (start < VER_MIN) start = VER_MIN;
+  if (start > end) start = end;
+  const first = dayKeyAdd(end, -(VER_MAX_DAYS - 1)); if (start < first) start = first;
+  return { start, end, lead: clamp(Math.round(+S.adv.verLead || 1), 1, 7) };
+}
+const verKey = q => (App.loc ? App.loc.lat.toFixed(3) + ',' + App.loc.lon.toFixed(3) : '') + '|' + q.start + '|' + q.end + '|' + q.lead;
+async function loadVerify(force) {
+  if (!App.loc || !App.data || App.data.provider !== 'Open-Meteo') return;
+  const q = verQuery(), key = verKey(q);
+  if (!force && App.verKey === key && (App.ver || App.verState === 'loading')) { if (App.ver) loadVerifyGusts(); return; }
+  App.verKey = key; App.verErr = '';
+  const hit = !force && App.verCache.get(key);
+  if (hit) { App.ver = hit; App.verState = 'ok'; renderVerify(); return loadVerifyGusts(); }
+  App.ver = null; App.verState = 'loading'; renderVerify();
+  try {
+    const r = await getVerify(App.loc, q);
+    if (App.verKey !== key) return;
+    App.verCache.set(key, r); if (App.verCache.size > 8) App.verCache.delete(App.verCache.keys().next().value);
+    App.ver = r; App.verState = 'ok';
+  } catch (e) { if (App.verKey !== key) return; App.verState = 'error'; App.verErr = e.message; }
+  renderVerify(); loadVerifyGusts();
+}
+/* ECMWF gusts arrive separately (see getVerifyEcmwfGusts); the other models show meanwhile */
+async function loadVerifyGusts() {
+  const V = App.ver; if (!V || S.adv.verVar !== 'gust' || V.ecg) return;
+  const ec = V.models.find(m => m.id === 'ecmwf_ifs025');
+  if (!ec || ec.v.gust.some(isNum) || V.q.end < VER_RUNS_FROM) { V.ecg = 'none'; return; }
+  V.ecg = 'loading'; renderVerifyBody();
+  let g = null; try { g = await getVerifyEcmwfGusts(V); } catch (e) { g = null; }
+  if (g) ec.v.gust = g;
+  V.ecg = g ? 'ok' : 'none';
+  if (App.ver === V) renderVerifyBody();
+}
+function renderVerify() {
+  const el = $('#advVerify'); if (!el || !App.data) return;
+  if (!el.querySelector('.ver-ctl')) {
+    el.innerHTML = `<div class="card-h"><h2 class="card-t">${ui('target')}${esc(t('verify'))}</h2></div>
+      <p class="card-sub">${esc(t('verIntro'))}</p>
+      <div class="ver-ctl">
+        <label class="fld">${esc(t('verFrom'))}<input type="date" id="verFrom" title="${esc(t('verRange'))}"></label>
+        <label class="fld">${esc(t('verTo'))}<input type="date" id="verTo" title="${esc(t('verRange'))}"></label>
+        <label class="fld">${esc(t('verLead'))}<select id="verLead">${range(1, 8).map(n => `<option value="${n}">${esc(t(n === 1 ? 'verLead1' : 'verLeadN', { n }))}</option>`).join('')}</select></label>
+        <div class="seg" role="group" aria-label="${esc(t('cmpVar'))}">${VER_ORDER.map(k => `<button type="button" data-vervar="${k}">${esc(t('vv_' + k))}</button>`).join('')}</div>
+      </div>
+      <div id="verBody"></div>`;
   }
-  const N = App.normals, o = App.data, D = o.d, di = dayIdx(o), idx = range(di, D.t.length).filter(i => isNum(D.tmax[i]));
-  const doy = i => { const p = TZ.parts(D.t[i] + 6 * HOUR); return doyLeap(p.m, p.d); };
-  const nx = idx.map(i => N.tmax[doy(i)]), nn = idx.map(i => N.tmin[doy(i)]);
-  const anomMax = meanOf(idx.map((i, k) => (isNum(D.tmax[i]) && isNum(nx[k]) ? D.tmax[i] - nx[k] : null)));
-  const anomMin = meanOf(idx.map((i, k) => (isNum(D.tmin[i]) && isNum(nn[k]) ? D.tmin[i] - nn[k] : null)));
-  const fcP = sumOf(pick(D.precip, idx)), nP = sumOf(idx.map(i => N.prcp[doy(i)]));
-  const sign = v => (v >= 0 ? '+' : '−') + fmtN(Math.abs(Units.dt(v)), 1) + '°';
-  const recs = idx.filter((i, k) => isNum(N.rmax[doy(i)]) && D.tmax[i] >= N.rmax[doy(i)]).map(i => dayDate(D.t[i]));
-  const fT = v => fmtN(v, 1) + '°';
-  el.innerHTML = head + `<dl class="kv"><div><dt>${esc(t('climAnomMax'))}</dt><dd>${esc(sign(anomMax))}</dd></div><div><dt>${esc(t('climAnomMin'))}</dt><dd>${esc(sign(anomMin))}</dd></div><div><dt>${esc(t('climPrecip'))}</dt><dd>${esc(F.p(fcP))} / ${esc(F.p(nP))}</dd></div></dl>
-    ${recs.length ? `<p class="card-sub" style="margin-top:10px;color:var(--bad)">${esc(t('climRecord', { d: recs.join(', ') }))}</p>` : ''}
-    <div id="climHost" style="margin-top:10px"></div>
-    <div class="lgd"><span><i style="background:var(--c-cloud);height:8px;opacity:.35"></i>${esc(t('climBand'))}</span><span><i style="background:var(--c-temp)"></i>${esc(t('fcMax'))}</span><span><i style="background:var(--c-rain)"></i>${esc(t('fcMin'))}</span><span><i style="background:var(--bad);opacity:.6"></i>${esc(t('climRecords'))}</span></div>
-    <p class="note">${esc(t('climNote'))}${N.years && N.years < 30 ? ' ' + esc(t('climYears', { n: N.years })) : ''}</p>`;
-  mountChart('clim', $('#climHost'), { times: idx.map(i => D.t[i] + 12 * HOUR), daily: true, pxPerStep: 0, panels: [{ title: t('pTemp'), unit: Units.label.t(), h: 190, series: [
-    { type: 'band', label: t('climBand'), color: '--c-cloud', alpha: 0.28, data: nn.map(cvT), data2: nx.map(cvT), noTip: true },
-    { type: 'line', label: t('climRecMax'), color: '--bad', width: 1, dash: [2, 3], data: idx.map(i => cvT(N.rmax[doy(i)])), fmt: fT },
-    { type: 'line', label: t('climRecMin'), color: '--c-pop', width: 1, dash: [2, 3], data: idx.map(i => cvT(N.rmin[doy(i)])), fmt: fT },
-    { type: 'line', label: t('normMax'), hidden: true, color: '--c-cloud', data: nx.map(cvT), fmt: fT },
-    { type: 'line', label: t('normMin'), hidden: true, color: '--c-cloud', data: nn.map(cvT), fmt: fT },
-    { type: 'line', label: t('fcMax'), color: '--c-temp', width: 2.3, data: pick(D.tmax, idx).map(cvT), fmt: fT },
-    { type: 'line', label: t('fcMin'), color: '--c-rain', width: 2.3, data: pick(D.tmin, idx).map(cvT), fmt: fT }] }] });
+  verSync();
+  renderVerifyBody();
+}
+/* keep the controls in step with the period in use, without touching a field the user is typing in */
+function verSync() {
+  const el = $('#advVerify'); if (!el) return;
+  const q = verQuery(), today = TZ.parts(Date.now()).key, v = VER_ORDER.includes(S.adv.verVar) ? S.adv.verVar : 'gust';
+  for (const [id, val] of [['verFrom', q.start], ['verTo', q.end], ['verLead', String(q.lead)]]) {
+    const f = $('#' + id, el); if (!f) continue;
+    if (f.type === 'date') { f.min = VER_MIN; f.max = today; }
+    if (document.activeElement !== f && f.value !== val) f.value = val;
+  }
+  $$('[data-vervar]', el).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vervar === v)));
+}
+function renderVerifyBody() {
+  const body = $('#verBody'); if (!body || !App.data) return;
+  if (App.data.provider !== 'Open-Meteo') { body.innerHTML = `<div class="empty-state">${esc(t('needOM'))}</div>`; return; }
+  const q = verQuery(), key = verKey(q), V = App.ver;
+  if (!V || App.verKey !== key) { body.innerHTML = lazyBody(App.verKey === key ? App.verState : '', App.verErr, 'verify'); return; }
+  const v = VER_ORDER.includes(S.adv.verVar) ? S.adv.verVar : 'gust', hide = new Set(S.adv.verHide || []);
+  const cols = ['--m1', '--m2', '--m3', '--m4', '--m5', '--m6', '--m7', '--m8'];
+  const conv = { wind: cvW, gust: cvW, temp: cvT, precip: cvP }[v];
+  const unit = v === 'temp' ? Units.label.t() : v === 'precip' ? Units.label.p() : Units.label.w();
+  const dec = v === 'temp' ? 1 : v === 'precip' ? (S.units.precip === 'in' ? 2 : 1) : Units.dec.w(), decS = v === 'temp' || v === 'precip' ? dec : dec + 1;   /* scores get one more decimal than the values */
+  const fmtV = x => fmtN(x, dec) + (v === 'temp' ? '°' : NB + unit);
+  const T = V.t, now = Date.now(); let n = T.findIndex(x => x > now); if (n < 0) n = T.length;
+  const cv = a => a.slice(0, n).map(x => (isNum(x) ? conv(x) : null));
+  const act = cv(V.actual[v]);
+  /* scores: mean absolute error and average bias over the hours both have; rain is scored per whole day */
+  const days = [];
+  if (v === 'precip') { let cur = null; for (let i = 0; i < n; i++) { const k = TZ.parts(T[i]).key; if (!cur || cur.k !== k) days.push(cur = { k, idx: [] }); cur.idx.push(i); } }
+  const score = f => {
+    let s = 0, b = 0, c = 0;
+    const add = (x, y) => { s += Math.abs(x - y); b += x - y; c++; };
+    if (v === 'precip') { for (const d of days) if (d.idx.length >= 20 && d.idx.every(i => isNum(f[i]) && isNum(act[i]))) add(sumOf(d.idx.map(i => f[i])), sumOf(d.idx.map(i => act[i]))); }
+    else for (let i = 0; i < n; i++) if (isNum(f[i]) && isNum(act[i])) add(f[i], act[i]);
+    return c ? { mae: s / c, bias: b / c } : null;
+  };
+  const ms = V.models.map(m => { const f = cv(m.v[v]); return { id: m.id, label: m.label, col: cols[Math.max(0, COMPARE.indexOf(m.id)) % 8], f, sc: score(f) }; });
+  if (n < 2 || !act.some(isNum) || !ms.some(m => m.sc)) { body.innerHTML = `<div class="empty-state">${esc(t('verEmpty'))}</div>`; return; }
+  /* long periods: one point every 3 hours (gusts: the highest of those 3 hours); rain adds up from the start */
+  const long = n > 10 * 24, idx = long ? range(0, n).filter(i => i % 3 === 0) : range(0, n);
+  const line = f => {
+    if (v === 'precip') { let acc = 0; const out = f.map(x => (isNum(x) ? (acc += x) : null)); return idx.map(i => out[i]); }
+    if (v === 'gust' && long) return idx.map(i => maxOf(f.slice(Math.max(0, i - 2), i + 1)));
+    return idx.map(i => f[i]);
+  };
+  const series = [];
+  if (!hide.has('actual')) series.push({ type: 'line', label: t('verActual'), color: '--text', width: 2.6, data: line(act), fmt: fmtV, top: true });
+  for (const m of ms) if (m.sc && !hide.has(m.id)) series.push({ type: 'line', label: m.label, color: m.col, width: 1.5, data: line(m.f), fmt: fmtV });
+  /* legend: actual first, then the models from the most to the least accurate; a click hides or shows a line */
+  const ranked = ms.slice().sort((a, b) => (a.sc ? a.sc.mae : Infinity) - (b.sc ? b.sc.mae : Infinity)), best = ranked[0];
+  const ecLoading = v === 'gust' && V.ecg === 'loading';
+  const chip = (id, label, col, extra, cls = '', off = false, tip = '') => `<button type="button" class="vchip${cls}" data-verm="${id}" aria-pressed="${!hide.has(id)}"${off ? ' disabled' : ''}${tip ? ` title="${esc(tip)}"` : ''}><i style="background:var(${col})"></i><span>${esc(label)}</span>${extra}</button>`;
+  const chips = [chip('actual', t('verActual'), '--text', '', ' act')].concat(ranked.map(m => {
+    if (m.id === 'ecmwf_ifs025' && ecLoading) return chip(m.id, m.label, m.col, `<em>${esc(t('verLoading'))}</em>`, ' none', true);
+    if (!m.sc) return chip(m.id, m.label, m.col, `<em>${esc(t('verNoData'))}</em>`, ' none', true);
+    const b = m.sc.bias, tip = `${t('verBias')}: ${b >= 0 ? '+' : '−'}${fmtN(Math.abs(b), decS)}${v === 'temp' ? '°' : NB + unit} (${t(b >= 0 ? 'verBiasHi' : 'verBiasLo')})`;
+    return chip(m.id, m.label, m.col, `<b>${esc(fmtN(m.sc.mae, decS))}</b>`, m === best ? ' best' : '', false, tip);
+  })).join('');
+  const lead = t(q.lead === 1 ? 'verLead1' : 'verLeadN', { n: q.lead });
+  const note = t('verNote', { lead }) + (v === 'gust' ? ' ' + t('verNoteGust') : v === 'precip' ? ' ' + t('verNotePrecip') : '');
+  let host = $('#verHost', body);
+  if (!host) { body.innerHTML = '<div id="verHost"></div><div class="ver-lgd" role="group"></div><p class="note"></p>'; host = $('#verHost', body); }
+  const lg = $('.ver-lgd', body); lg.setAttribute('aria-label', t('verShow'));
+  lg.innerHTML = `<span class="ver-lh">${esc(t(v === 'precip' ? 'verMaeDay' : 'verMae', { u: unit }))}</span>${chips}`;
+  $('.note', body).textContent = note;
+  mountChart('verify', host, { times: idx.map(i => T[i]), pxPerStep: 0, panels: [{ title: v === 'precip' ? t('verAccP') : t('cv_' + v), unit, h: 220, zeroBase: v !== 'temp', include: v === 'temp' ? null : [0], series }] });
 }
 
 /* ---------- air quality ---------- */

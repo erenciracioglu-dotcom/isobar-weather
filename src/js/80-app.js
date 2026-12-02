@@ -2,7 +2,7 @@
    App controller: state, loading, modes, sheets, events, start-up
    ===================================================================== */
 const App = {
-  loc: null, data: null, aq: null, aqState: '', marine: null, marineState: '', ens: null, ensState: '', models: null, modelsState: '', normals: null, normalsState: '',
+  loc: null, data: null, aq: null, aqState: '', marine: null, marineState: '', ens: null, ensState: '', models: null, modelsState: '', ver: null, verState: '', verErr: '', verKey: '', verRange: null, verCache: new Map(), verT: 0,
   alerts: [], mode: S.mode === 'advanced' ? 'advanced' : 'basic', reqId: 0, speaking: false, extrasFor: '', extrasAt: 0
 };
 const keyOf = l => (l ? (+l.lat).toFixed(2) + ',' + (+l.lon).toFixed(2) : '');
@@ -68,7 +68,7 @@ async function setLocation(loc, opts = {}) {
   Store.set('lastLoc', slimLoc(App.loc));
   if (!opts.noRecent && !loc.approx) Recents.add(App.loc);
   if (keyOf(App.loc) !== prev) {
-    Object.assign(App, { aq: null, aqState: '', marine: null, marineState: '', ens: null, ensState: '', models: null, modelsState: '', normals: null, normalsState: '', ensFor: '', modelsFor: '', normalsFor: '', extrasFor: '' });
+    Object.assign(App, { aq: null, aqState: '', marine: null, marineState: '', ens: null, ensState: '', models: null, modelsState: '', ver: null, verState: '', verKey: '', ensFor: '', modelsFor: '', extrasFor: '' });
     if (MapView.map) MapView.grid = null;
   }
   renderLocName(); updateHash();
@@ -277,7 +277,7 @@ async function share() {
   if (navigator.share) { try { await navigator.share({ title: 'Isobar · ' + App.loc.name, text, url: url || undefined }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text + (url ? '\n' + url : '')); toast(t('copied')); } catch (e) { toast(t('shareFail')); }
 }
-function clearCache() { Cache.clearAll(); App.normals = null; App.normalsState = ''; toast(t('cacheCleared')); if (App.mode === 'advanced') renderClimate(); }
+function clearCache() { Cache.clearAll(); App.verCache.clear(); toast(t('cacheCleared')); }
 function makeTouchIcon() {
   try {
     const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d');
@@ -335,7 +335,10 @@ function bindEvents() {
     if (d.range) { S.adv.range = d.range; saveSettings(); renderMeteogram(); return renderTable(); }
     if (d.astep) { S.adv.step = +d.astep; saveSettings(); renderMeteogram(); return renderTable(); }
     if (d.panel) { const p = S.adv.panels; S.adv.panels = p.includes(d.panel) ? p.filter(x => x !== d.panel) : PANEL_ORDER.filter(k => k === d.panel || p.includes(k)); saveSettings(); return renderMeteogram(); }
-    if (d.load) { if (d.load === 'normals') App.normalsFor = ''; else App[d.load + 'For'] = ''; return loadExtra(d.load); }
+    if (d.load === 'verify') return loadVerify(true);
+    if (d.load) { App[d.load + 'For'] = ''; return loadExtra(d.load); }
+    if (d.vervar) { S.adv.verVar = d.vervar; saveSettings(); renderVerify(); return loadVerifyGusts(); }
+    if (d.verm) { const h = new Set(S.adv.verHide || []); if (h.has(d.verm)) h.delete(d.verm); else h.add(d.verm); S.adv.verHide = [...h]; saveSettings(); return renderVerifyBody(); }
     if (d.aqi) { S.aqi = d.aqi; saveSettings(); renderAQCard(); return renderFooter(); }
     if (d.layer) { S.adv.layer = d.layer; saveSettings(); MapView.renderCard(); return MapView.applyLayer(); }
     if (d.mtoggle) { S.adv[d.mtoggle] = !S.adv[d.mtoggle]; saveSettings(); el.setAttribute('aria-pressed', String(S.adv[d.mtoggle])); if (d.mtoggle === 'grey') return MapView.setBase(); MapView.drawField(); return MapView.restartParticles(); }
@@ -359,7 +362,15 @@ function bindEvents() {
     if (el.id === 'sModel' || el.id === 'advModel') { S.adv.model = v; saveSettings(); const c = Cache.get(App.loc, v); if (c) { App.data = c; renderAll(); } return refresh(); }
     if (el.id === 'mapBase') { S.adv.base = v; saveSettings(); return MapView.setBase(); }
     if (el.id === 'cmpVar') { S.adv.cmpVar = v; saveSettings(); return renderModels(); }
+    if (el.id === 'verFrom' || el.id === 'verTo') {
+      if (!v) return;
+      const q = verQuery(); App.verRange = { start: el.id === 'verFrom' ? v : q.start, end: el.id === 'verTo' ? v : q.end };
+      clearTimeout(App.verT); App.verT = setTimeout(() => loadVerify(), 500);   /* typing a date changes it digit by digit */
+      return;
+    }
+    if (el.id === 'verLead') { S.adv.verLead = +v; saveSettings(); return loadVerify(); }
   });
+  document.addEventListener('focusout', e => { if (e.target.id === 'verFrom' || e.target.id === 'verTo') setTimeout(verSync, 0); });
   document.addEventListener('input', e => {
     if (e.target.id === 'mapTime') MapView.onTime(+e.target.value);
     if (e.target.id === 'sFade') { S.adv.fade = +e.target.value; const o = $('#sFadeV'); if (o) o.textContent = fmtPct(S.adv.fade); MapView.drawField(); }
@@ -401,6 +412,7 @@ function init() {
   applyLang(); applyTheme(); setStaticTexts();
   $('#heroIso').innerHTML = isobarSvg();
   HeroFX.init(); makeTouchIcon(); bindEvents(); FullCard.init(); Layout.init();
+  for (const k of Store.keys('clim:')) Store.del(k);   /* climate normals cached by the card this one replaced */
   const fromHash = parseHash(), last = Store.get('lastLoc', null);
   Net.listeners.add(debounce(() => { if (App.mode === 'advanced' && App.data && $('#advSources')) renderSources(); }, 600));
   if (fromHash) {

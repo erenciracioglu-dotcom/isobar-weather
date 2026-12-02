@@ -108,9 +108,9 @@ with sync_playwright() as p:
             b = box(page, '#advAstro'); x0, y0 = center(page, '#advEns > .card-h > .card-t')
             R['adv_drag1'] = mouse_drag(page, x0, y0, b['x'] + 30, b['y'] + b['height'] / 2, shot='adv-mid-half')
             R['adv_after1'] = page.evaluate(ORDER)['adv']
-            # compared with normal (half) → after sources: two half cards are left alone and take full rows
-            page.evaluate("() => { document.querySelector('#advClimate').scrollIntoView({ block: 'start' }); scrollBy(0, -90); }"); page.wait_for_timeout(300)
-            b = box(page, '#advSources'); x0, y0 = center(page, '#advClimate > .card-h > .card-t')
+            # forecast accuracy (half) → after sources: two half cards are left alone and take full rows
+            page.evaluate("() => { document.querySelector('#advVerify').scrollIntoView({ block: 'start' }); scrollBy(0, -90); }"); page.wait_for_timeout(300)
+            b = box(page, '#advSources'); x0, y0 = center(page, '#advVerify > .card-h > .card-t')
             R['adv_drag2'] = mouse_drag(page, x0, y0, b['x'] + b['width'] / 2, b['y'] + b['height'] - 15)
             R['adv_after2'] = page.evaluate(ORDER)['adv']
             R['adv_widths'] = page.evaluate("() => { const g = document.querySelector('.adv-grid').getBoundingClientRect().width; return Object.fromEntries([...document.querySelectorAll('.adv-grid > section')].map(s => [s.id, Math.round(s.getBoundingClientRect().width / g * 100)])) }")

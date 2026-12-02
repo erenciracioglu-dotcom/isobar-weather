@@ -7,7 +7,7 @@
 const Layout = {
   DEF: {
     basic: [['hourly', 'daily'], ['outlook', 'details', 'activities']],
-    adv: ['advNow', 'advMap', 'advMeteo', 'advAstro', 'advMarine', 'advModels', 'advAQ', 'advEns', 'advClimate', 'advTable', 'advSources'],
+    adv: ['advNow', 'advMap', 'advMeteo', 'advAstro', 'advMarine', 'advModels', 'advAQ', 'advEns', 'advVerify', 'advTable', 'advSources'],
     tiles: ['feels', 'wind', 'humidity', 'uv', 'sun', 'pressure', 'vis', 'precip', 'aq', 'moon', 'sea', 'clouds']
   },
   HOLD_MS: 420, LINE: 4,
@@ -43,6 +43,8 @@ const Layout = {
   },
   order(kind) {
     const L = S.layout || {}, def = this.DEF[kind];
+    /* the forecast-accuracy card took the place of the climate-normals card (Dec 2026) */
+    if (kind === 'adv') return this.merge(Array.isArray(L.adv) ? L.adv.map(k => (k === 'advClimate' ? 'advVerify' : k)) : L.adv, def);
     if (kind !== 'basic') return this.merge(L[kind], def);
     const all = def.flat(), seen = new Set();
     const cols = def.map((_, i) => (Array.isArray(L.basic) && Array.isArray(L.basic[i]) ? L.basic[i] : []).filter(k => typeof k === 'string' && all.includes(k) && !seen.has(k) && seen.add(k)));

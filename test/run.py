@@ -99,9 +99,9 @@ with sync_playwright() as p:
             for layer in ['pmsl', 'precip', 'wind', 'radar']:
                 page.click(f'[data-layer="{layer}"]'); page.wait_for_timeout(900)
                 page.locator('#advMap').screenshot(path=str(SHOTS / f'adv-map-{layer}.png'))
-            page.click('[data-load="normals"]')
-            page.wait_for_selector('#climHost canvas', timeout=15000)
-            page.locator('#advClimate').screenshot(path=str(SHOTS / 'adv-climate.png'))
+            page.locator('#advVerify').scroll_into_view_if_needed()
+            page.wait_for_selector('#verHost canvas', timeout=15000)
+            page.locator('#advVerify').screenshot(path=str(SHOTS / 'adv-verify.png'))
             page.wait_for_selector('#ensHost canvas', timeout=10000)
             page.locator('#advEns').screenshot(path=str(SHOTS / 'adv-ens.png'))
             page.wait_for_selector('#modelsHost canvas', timeout=10000)
@@ -121,7 +121,7 @@ with sync_playwright() as p:
               sources: [...document.querySelectorAll('.src-list li')].map(l=>l.textContent.replace(/\\s+/g,' ').trim()),
               mapLabel: document.querySelector('#mapTimeLabel').textContent,
               legend: document.querySelector('#mapLegend').textContent,
-              climate: document.querySelector('#advClimate .kv').textContent
+              verify: [...document.querySelectorAll('#advVerify .vchip')].map(b => b.textContent.trim())
             })""")
             page.select_option('#advModel', 'icon_seamless')
             page.wait_for_timeout(1200)
