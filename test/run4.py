@@ -99,6 +99,51 @@ with sync_playwright() as p:
             R['phone'] = {'state': page.evaluate(STATE), 'overflow': page.evaluate('document.documentElement.scrollWidth - innerWidth'), 'cardW': page.evaluate("Math.round(document.querySelector('#advVerify').getBoundingClientRect().width)")}
             page.locator('#advVerify').screenshot(path=str(SHOTS / 'verify-phone.png'))
 
+    if want('tips'):
+        TIP = """() => { const t = [...document.querySelectorAll('.tc-tip')].find(x => !x.hidden); if (!t) return null; const r = t.getBoundingClientRect(), h = t.closest('.tc').getBoundingClientRect();
+          return { host: t.closest('.card').id, cls: t.className, w: Math.round(r.width), h: Math.round(r.height), chartW: Math.round(h.width), chartH: Math.round(h.height), top: Math.round(r.top - h.top), rows: [...t.querySelectorAll('.r span')].map(x => x.textContent) } }"""
+        with session(p, 'tips', viewport=(390, 844), mobile=True) as (page, errs, r):
+            page.goto(URL); page.wait_for_selector('#details .dc', timeout=20000)
+            page.click('#modeSegMob [data-mode="advanced"]'); page.wait_for_selector('#advVerify', timeout=10000)
+            page.evaluate("document.querySelector('#advVerify').scrollIntoView({ block: 'start' })")
+            wait_chart(page); page.wait_for_timeout(2500)
+            page.evaluate("document.querySelector('#verHost').scrollIntoView({ block: 'center' })"); page.wait_for_timeout(300)
+            b = page.locator('#verHost .tc-scroll').bounding_box(); x, y = b['x'] + b['width'] * 0.35, b['y'] + b['height'] * 0.5
+            page.touchscreen.tap(x, y); page.wait_for_timeout(250)
+            R['tip_open'] = page.evaluate(TIP)
+            page.screenshot(path=str(SHOTS / 'tip-phone-verify.png'))
+            page.touchscreen.tap(x + 4, y + 10); page.wait_for_timeout(250); R['tip_sameSpot'] = page.evaluate(TIP)
+            page.touchscreen.tap(x, y); page.wait_for_timeout(200)
+            tl = page.evaluate("(() => { const r = [...document.querySelectorAll('.tc-tip')].find(x => !x.hidden).getBoundingClientRect(); return r.left })()")
+            x2 = b['x'] + 70 if tl > x else b['x'] + b['width'] - 70          # a spot the readout does not cover
+            page.touchscreen.tap(x2, y); page.wait_for_timeout(250); R['tip_moved'] = page.evaluate(TIP)
+            tb = page.evaluate("(() => { const r = [...document.querySelectorAll('.tc-tip')].find(x => !x.hidden).getBoundingClientRect(); return [r.x + r.width / 2, r.y + 8] })()")
+            page.touchscreen.tap(tb[0], tb[1]); page.wait_for_timeout(250); R['tip_tapTip'] = page.evaluate(TIP)
+            page.touchscreen.tap(x, y); page.wait_for_timeout(200)
+            ib = page.locator('#advVerify .card-sub').bounding_box(); page.touchscreen.tap(ib['x'] + 20, ib['y'] + 5); page.wait_for_timeout(250); R['tip_outside'] = page.evaluate(TIP)
+            page.touchscreen.tap(x, y); page.wait_for_timeout(200); page.evaluate('window.scrollBy(0, 120)'); page.wait_for_timeout(300); R['tip_scrolled'] = page.evaluate(TIP)
+            # a swipe over the chart scrolls the page and opens nothing
+            page.evaluate("document.querySelector('#verHost').scrollIntoView({ block: 'center' })"); page.wait_for_timeout(300)
+            b = page.locator('#verHost .tc-scroll').bounding_box(); x, y = b['x'] + b['width'] * 0.5, b['y'] + b['height'] * 0.6
+            cdp = page.context.new_cdp_session(page)
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+            for i in range(1, 9): page.wait_for_timeout(16); cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y - i * 22}]})
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); page.wait_for_timeout(500)
+            R['tip_swipe'] = page.evaluate(TIP)
+            # meteogram: a tap lists only the panel tapped, next to it
+            page.evaluate("document.querySelector('#meteoHost').scrollIntoView({ block: 'start' }); scrollBy(0, -60)"); page.wait_for_timeout(400)
+            mb = page.locator('#meteoHost .tc-scroll').bounding_box(); panels = page.evaluate("Charts.get('meteo').rects.map(r => [Math.round(r.y0), Math.round(r.bot), r.P.title])")
+            last = panels[-1]; page.touchscreen.tap(mb['x'] + mb['width'] * 0.3, mb['y'] + (last[0] + last[1]) / 2); page.wait_for_timeout(250)
+            R['tip_meteo'] = {'panels': panels, 'tip': page.evaluate(TIP)}
+            page.screenshot(path=str(SHOTS / 'tip-phone-meteo.png'))
+        with session(p, 'tipsDesk') as (page, errs, r):
+            page.goto(URL); page.wait_for_selector('#details .dc', timeout=20000)
+            page.click('#modeSegTop [data-mode="advanced"]'); page.wait_for_selector('#advVerify', timeout=10000)
+            page.evaluate("document.querySelector('#advVerify').scrollIntoView({ block: 'start' })"); wait_chart(page); page.wait_for_timeout(2500)
+            b = page.locator('#verHost .tc-scroll').bounding_box(); page.mouse.move(b['x'] + b['width'] * 0.4, b['y'] + 100); page.wait_for_timeout(250)
+            R['tip_hover'] = page.evaluate(TIP)
+            page.mouse.move(b['x'] + b['width'] * 0.4, b['y'] - 120); page.wait_for_timeout(250); R['tip_leave'] = page.evaluate(TIP)
+
     if want('migrate'):
         saved = {'v': 4, 'mode': 'advanced', 'lang': 'tr', 'layout': {'basic': None, 'adv': ['advNow', 'advClimate', 'advMap', 'advMeteo', 'advAstro', 'advMarine', 'advModels', 'advAQ', 'advEns', 'advTable', 'advSources'], 'tiles': None}}
         with session(p, 'migrate', storage=saved) as (page, errs, r):

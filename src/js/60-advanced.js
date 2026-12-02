@@ -243,7 +243,7 @@ function renderModels() {
     ${M.models.map((m, k) => `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(${cols[k % 8]});margin-right:6px"></span>${esc(m.label)}</td>${days.map(i => { const x = cfg.day(m)[i], bg = isNum(x) && cfg.tint ? cfg.tint(x) : ''; const tip = v === 'temp' ? `${t('maxMin')}: ${F.t(m.tmax[i])} / ${F.t(m.tmin[i])}` : ''; return `<td${tip ? ` title="${esc(tip)}"` : ''} style="${bg ? 'background:' + bg : ''}">${isNum(x) ? esc(cfg.cell(x)) : '–'}</td>`; }).join('')}</tr>`).join('')}
     <tr><td><b>${esc(t('spread'))}</b></td>${spread.map(s => `<td style="color:${agree(s)};font-weight:700">${isNum(s) ? esc(cfg.spread(s)) : '–'}</td>`).join('')}</tr></tbody></table></div>`;
   el.innerHTML = head + `<p class="card-sub">${esc(t('modelsIntro'))}</p><div id="modelsHost"></div><div class="lgd">${M.models.map((m, k) => `<span><i style="background:var(${cols[k % 8]})"></i>${esc(m.label)}</span>`).join('')}</div>${tbl}<p class="note">${esc(t('modelsNote_' + v))}</p>`;
-  mountChart('models', $('#modelsHost'), { times: T, now, pxPerStep: 9, scrollTo: now - 12 * HOUR, panels: [{ title: cfg.title, unit: cfg.unit, h: 190, zeroBase: v !== 'temp', include: v === 'temp' ? null : [0], series: M.models.map((m, k) => ({ type: 'line', label: m.label, color: cols[k % 8], width: 1.6, data: cfg.series(m), fmt: cfg.fmtTip })) }] });
+  mountChart('models', $('#modelsHost'), { times: T, now, pxPerStep: 9, scrollTo: now - 12 * HOUR, panels: [{ title: cfg.title, unit: cfg.unit, h: 190, zeroBase: v !== 'temp', include: v === 'temp' ? null : [0], series: M.models.map((m, k) => ({ type: 'line', label: m.label, short: MODEL_SHORT[m.id], color: cols[k % 8], width: 1.6, data: cfg.series(m), fmt: cfg.fmtTip })) }] });
 }
 
 /* ---------- forecast accuracy: what the models said N days before, against what happened ---------- */
@@ -350,7 +350,7 @@ function renderVerifyBody() {
   };
   const series = [];
   if (!hide.has('actual')) series.push({ type: 'line', label: t('verActual'), color: '--text', width: 2.6, data: line(act), fmt: fmtV, top: true });
-  for (const m of ms) if (m.sc && !hide.has(m.id)) series.push({ type: 'line', label: m.label, color: m.col, width: 1.5, data: line(m.f), fmt: fmtV });
+  for (const m of ms) if (m.sc && !hide.has(m.id)) series.push({ type: 'line', label: m.label, short: MODEL_SHORT[m.id], color: m.col, width: 1.5, data: line(m.f), fmt: fmtV });
   /* legend: actual first, then the models from the most to the least accurate; a click hides or shows a line */
   const ranked = ms.slice().sort((a, b) => (a.sc ? a.sc.mae : Infinity) - (b.sc ? b.sc.mae : Infinity)), best = ranked[0];
   const ecLoading = v === 'gust' && V.ecg === 'loading';

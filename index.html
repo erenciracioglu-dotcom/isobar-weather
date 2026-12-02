@@ -494,7 +494,13 @@ select{-webkit-appearance:none;appearance:none;background:var(--surface-2) url("
 .tc-over{position:absolute;left:0;top:0;pointer-events:none}
 .tc-axis{position:absolute;left:0;top:0;pointer-events:none}
 .tc-tip{position:absolute;z-index:5;pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--line-2);border-radius:10px;padding:8px 10px;font-size:12px;box-shadow:0 10px 28px -10px rgba(0,0,0,.4);min-width:160px}
-.tc-tip h4{margin:0 0 5px;font:700 12px var(--font-body)}
+.tc-tip h4{margin:0 0 5px;font:700 12px var(--font-body);display:flex;align-items:baseline;gap:10px}
+.tc-tip h4 .x{margin-left:auto;font-style:normal;font-weight:700;font-size:14px;line-height:1;color:var(--muted)}
+.tc-tip.tap{pointer-events:auto;cursor:pointer}
+.tc-tip.compact{font-size:11px;padding:6px 8px;min-width:0;max-width:min(64%,230px)}
+.tc-tip.compact h4{font-size:11px;margin-bottom:3px}
+.tc-tip.compact .r{line-height:1.38;gap:5px}
+.tc-tip.compact .r span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tc-tip .r{display:flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.55}
 .tc-tip .r i{width:8px;height:8px;border-radius:2px;display:inline-block;flex:none}
 .tc-tip .r span{flex:1;color:var(--text-2)}
@@ -2247,6 +2253,8 @@ const MODELS = [
   ['best_match', 'mBest', 16], ['ecmwf_ifs025', 'ECMWF IFS 0.25°', 15], ['ecmwf_aifs025_single', 'ECMWF AIFS', 15], ['gfs_seamless', 'NOAA GFS', 16], ['icon_seamless', 'DWD ICON', 7.5],
   ['gem_seamless', 'GEM (Canada)', 10], ['meteofrance_seamless', 'Météo-France', 4], ['ukmo_seamless', 'UK Met Office', 7], ['jma_seamless', 'JMA (Japan)', 11]
 ];
+/* short model names for the compact chart readout on phones */
+const MODEL_SHORT = { ecmwf_ifs025: 'ECMWF', ecmwf_aifs025_single: 'AIFS', gfs_seamless: 'GFS', icon_seamless: 'ICON', gem_seamless: 'GEM', meteofrance_seamless: 'Météo-Fr.', ukmo_seamless: 'UKMO', jma_seamless: 'JMA' };
 const modelLabel = id => { const m = MODELS.find(x => x[0] === id); return m ? (m[1].startsWith('m') && !m[1].includes(' ') ? t(m[1]) : m[1]) : id; };
 
 function emptyHourly(T) { const h = { t: T }; for (const k of H_KEYS) h[k] = new Array(T.length).fill(null); return h; }
@@ -3594,15 +3602,31 @@ class TimeChart {
     this.wrap = host.firstElementChild; this.scroll = $('.tc-scroll', host); this.inner = $('.tc-inner', host);
     this.cv = $('.tc-main', host); this.over = $('.tc-over', host); this.axis = $('.tc-axis', host); this.tip = $('.tc-tip', host);
     this.ctx = this.cv.getContext('2d'); this.octx = this.over.getContext('2d'); this.actx = this.axis.getContext('2d');
-    const move = e => { if (e.pointerType === 'touch' && e.type === 'pointermove') return; this.pointer(e); };
-    this.scroll.addEventListener('pointermove', move);
-    this.scroll.addEventListener('pointerdown', e => this.pointer(e));
+    /* mouse: the readout follows the pointer. Touch: a tap opens it; a second tap, a tap elsewhere or
+       scrolling the page closes it, and a swipe over the chart (a scroll) never opens it */
+    this.scroll.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') this.pointer(e); });
+    this.scroll.addEventListener('pointerdown', e => { this.downType = e.pointerType; if (e.pointerType !== 'touch') this.pointer(e); });
+    this.scroll.addEventListener('click', e => { if (this.downType === 'touch') this.tap(e); });
     this.scroll.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') this.clearPick(); });
+    this.tip.addEventListener('click', () => this.clearPick());
+    TimeChart.listen();
     this.scroll.addEventListener('scroll', () => { if (this.pickIdx != null) this.placeTip(); });
     if ('ResizeObserver' in window) { this.ro = new ResizeObserver(debounce(() => this.layout(), 100)); this.ro.observe(host); }
     this.layout();
   }
-  destroy() { if (this.ro) this.ro.disconnect(); }
+  destroy() { if (this.ro) this.ro.disconnect(); if (TimeChart.open === this) TimeChart.open = null; }
+  static listen() {
+    if (TimeChart.bound) return; TimeChart.bound = true;
+    document.addEventListener('pointerdown', e => { const c = TimeChart.open; if (c && !c.wrap.contains(e.target)) c.clearPick(); }, true);
+    window.addEventListener('scroll', () => { const c = TimeChart.open; if (c) c.clearPick(); }, { passive: true });
+  }
+  tap(e) {
+    if (!this.X || !this.cfg.times.length) return;
+    const r = this.inner.getBoundingClientRect(), x = e.clientX - r.left;
+    if (this.tapOpen && this.pickIdx != null && Math.abs(this.X(this.cfg.times[this.pickIdx]) - x) < 22) return this.clearPick();
+    this.tapOpen = true; this.tapY = e.clientY - r.top; TimeChart.open = this;
+    this.pointer(e);
+  }
   ph(P) { return P.h >= 60 ? Math.round(P.h * (this.hk || 1)) : P.h; }
   scalableH() { return this.cfg.panels.reduce((s, P) => s + (P.h >= 60 ? P.h : 0), 0); }
   update(cfg) { this.cfg = cfg; this.layout(); if (this.host.closest('.card.is-full')) FullCard.scheduleFit(); }
@@ -3753,14 +3777,19 @@ class TimeChart {
     this.pickIdx = best; this.drawPick();
     if (this.cfg.onPick) this.cfg.onPick(best);
   }
-  clearPick() { this.pickIdx = null; this.octx.clearRect(0, 0, this.W, this.H); this.tip.hidden = true; }
+  clearPick() { this.pickIdx = null; this.tapOpen = false; if (TimeChart.open === this) TimeChart.open = null; this.octx.clearRect(0, 0, this.W, this.H); this.tip.hidden = true; }
   drawPick() {
     const i = this.pickIdx, o = this.octx, css = this.css, T = this.cfg.times; if (i == null || !this.rects) return;
     o.clearRect(0, 0, this.W, this.H);
     const x = Math.round(this.X(T[i])) + 0.5;
     o.strokeStyle = css.text2; o.lineWidth = 1; o.beginPath(); o.moveTo(x, TC.top); o.lineTo(x, this.H - TC.bottom); o.stroke();
-    let html = `<h4>${esc(this.cfg.daily ? fmtDate(T[i] + 6 * HOUR) : fmtDate(T[i]) + ' ' + fmtTime(T[i]))}</h4>`;
-    for (const r of this.rects) {
+    /* on a tap or a narrow chart the readout is compact (short names); a tap lists only the panel tapped */
+    const compact = !!this.tapOpen || this.CW < 520;
+    let rects = this.rects;
+    if (this.tapOpen && rects.length > 1 && this.tapY != null) { const y = this.tapY; rects = [rects.find(r => y >= r.y0 && y <= r.bot + TC.gap) || rects.reduce((a, b) => (Math.abs((a.top + a.bot) / 2 - y) <= Math.abs((b.top + b.bot) / 2 - y) ? a : b))]; }
+    this.tipTop = rects.length === 1 && rects[0] !== this.rects[0] ? rects[0].y0 : TC.top;
+    let html = `<h4><span>${esc(this.cfg.daily ? fmtDate(T[i] + 6 * HOUR) : fmtDate(T[i]) + ' ' + fmtTime(T[i]))}</span>${this.tapOpen ? '<i class="x" aria-hidden="true">×</i>' : ''}</h4>`;
+    for (const r of rects) {
       for (const s of r.P.series) {
         if (s.type === 'icons') { if (isNum(s.data[i])) html += `<div class="r"><i style="background:transparent"></i><span>${esc(wmoText(s.data[i]))}</span></div>`; continue; }
         if (s.type === 'strip') { for (const row of s.rows) html += `<div class="r"><i style="background:${withAlpha(colorOf(s.color, css), clamp((row.data[i] || 0) / 100, 0.15, 1))}"></i><span>${esc(row.label)}</span><b>${esc(fmtPct(row.data[i]))}</b></div>`; continue; }
@@ -3770,16 +3799,18 @@ class TimeChart {
         if ((s.type === 'line' || s.type === 'area') && !s.hidden && isNum(v) && YY) { o.fillStyle = col; o.beginPath(); o.arc(x, YY(v), 3.5, 0, 6.283); o.fill(); o.strokeStyle = css.surface; o.lineWidth = 1.5; o.stroke(); }
         const txt = s.tipFmt ? s.tipFmt(i) : (s.fmt ? s.fmt(v) : fmtN(v, 1));
         if (txt == null || txt === '') continue;
-        html += `<div class="r"><i style="background:${col}"></i><span>${esc(s.label || '')}</span><b>${esc(txt)}</b></div>`;
+        html += `<div class="r"><i style="background:${col}"></i><span>${esc((compact && s.short) || s.label || '')}</span><b>${esc(txt)}</b></div>`;
       }
     }
-    this.tip.innerHTML = html; this.tip.hidden = false; this.placeTip();
+    this.tip.innerHTML = html; this.tip.classList.toggle('compact', compact); this.tip.classList.toggle('tap', !!this.tapOpen);
+    this.tip.hidden = false; this.placeTip();
   }
   placeTip() {
     if (this.pickIdx == null) return;
-    const x = this.X(this.cfg.times[this.pickIdx]) - this.scroll.scrollLeft, tw = this.tip.offsetWidth, cw = this.CW;
+    const x = this.X(this.cfg.times[this.pickIdx]) - this.scroll.scrollLeft, tw = this.tip.offsetWidth, th = this.tip.offsetHeight, cw = this.CW;
     let left = x + 14; if (left + tw > cw - 4) left = x - tw - 14; if (left < 4) left = 4;
-    this.tip.style.left = left + 'px'; this.tip.style.top = TC.top + 'px';
+    let top = this.tipTop != null ? this.tipTop : TC.top; if (top + th > this.H - 2) top = Math.max(2, this.H - th - 2);
+    this.tip.style.left = left + 'px'; this.tip.style.top = top + 'px';
   }
 }
 
@@ -4028,7 +4059,7 @@ function renderModels() {
     ${M.models.map((m, k) => `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(${cols[k % 8]});margin-right:6px"></span>${esc(m.label)}</td>${days.map(i => { const x = cfg.day(m)[i], bg = isNum(x) && cfg.tint ? cfg.tint(x) : ''; const tip = v === 'temp' ? `${t('maxMin')}: ${F.t(m.tmax[i])} / ${F.t(m.tmin[i])}` : ''; return `<td${tip ? ` title="${esc(tip)}"` : ''} style="${bg ? 'background:' + bg : ''}">${isNum(x) ? esc(cfg.cell(x)) : '–'}</td>`; }).join('')}</tr>`).join('')}
     <tr><td><b>${esc(t('spread'))}</b></td>${spread.map(s => `<td style="color:${agree(s)};font-weight:700">${isNum(s) ? esc(cfg.spread(s)) : '–'}</td>`).join('')}</tr></tbody></table></div>`;
   el.innerHTML = head + `<p class="card-sub">${esc(t('modelsIntro'))}</p><div id="modelsHost"></div><div class="lgd">${M.models.map((m, k) => `<span><i style="background:var(${cols[k % 8]})"></i>${esc(m.label)}</span>`).join('')}</div>${tbl}<p class="note">${esc(t('modelsNote_' + v))}</p>`;
-  mountChart('models', $('#modelsHost'), { times: T, now, pxPerStep: 9, scrollTo: now - 12 * HOUR, panels: [{ title: cfg.title, unit: cfg.unit, h: 190, zeroBase: v !== 'temp', include: v === 'temp' ? null : [0], series: M.models.map((m, k) => ({ type: 'line', label: m.label, color: cols[k % 8], width: 1.6, data: cfg.series(m), fmt: cfg.fmtTip })) }] });
+  mountChart('models', $('#modelsHost'), { times: T, now, pxPerStep: 9, scrollTo: now - 12 * HOUR, panels: [{ title: cfg.title, unit: cfg.unit, h: 190, zeroBase: v !== 'temp', include: v === 'temp' ? null : [0], series: M.models.map((m, k) => ({ type: 'line', label: m.label, short: MODEL_SHORT[m.id], color: cols[k % 8], width: 1.6, data: cfg.series(m), fmt: cfg.fmtTip })) }] });
 }
 
 /* ---------- forecast accuracy: what the models said N days before, against what happened ---------- */
@@ -4135,7 +4166,7 @@ function renderVerifyBody() {
   };
   const series = [];
   if (!hide.has('actual')) series.push({ type: 'line', label: t('verActual'), color: '--text', width: 2.6, data: line(act), fmt: fmtV, top: true });
-  for (const m of ms) if (m.sc && !hide.has(m.id)) series.push({ type: 'line', label: m.label, color: m.col, width: 1.5, data: line(m.f), fmt: fmtV });
+  for (const m of ms) if (m.sc && !hide.has(m.id)) series.push({ type: 'line', label: m.label, short: MODEL_SHORT[m.id], color: m.col, width: 1.5, data: line(m.f), fmt: fmtV });
   /* legend: actual first, then the models from the most to the least accurate; a click hides or shows a line */
   const ranked = ms.slice().sort((a, b) => (a.sc ? a.sc.mae : Infinity) - (b.sc ? b.sc.mae : Infinity)), best = ranked[0];
   const ecLoading = v === 'gust' && V.ecg === 'loading';

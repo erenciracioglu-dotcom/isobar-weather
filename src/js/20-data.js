@@ -94,6 +94,8 @@ const MODELS = [
   ['best_match', 'mBest', 16], ['ecmwf_ifs025', 'ECMWF IFS 0.25°', 15], ['ecmwf_aifs025_single', 'ECMWF AIFS', 15], ['gfs_seamless', 'NOAA GFS', 16], ['icon_seamless', 'DWD ICON', 7.5],
   ['gem_seamless', 'GEM (Canada)', 10], ['meteofrance_seamless', 'Météo-France', 4], ['ukmo_seamless', 'UK Met Office', 7], ['jma_seamless', 'JMA (Japan)', 11]
 ];
+/* short model names for the compact chart readout on phones */
+const MODEL_SHORT = { ecmwf_ifs025: 'ECMWF', ecmwf_aifs025_single: 'AIFS', gfs_seamless: 'GFS', icon_seamless: 'ICON', gem_seamless: 'GEM', meteofrance_seamless: 'Météo-Fr.', ukmo_seamless: 'UKMO', jma_seamless: 'JMA' };
 const modelLabel = id => { const m = MODELS.find(x => x[0] === id); return m ? (m[1].startsWith('m') && !m[1].includes(' ') ? t(m[1]) : m[1]) : id; };
 
 function emptyHourly(T) { const h = { t: T }; for (const k of H_KEYS) h[k] = new Array(T.length).fill(null); return h; }

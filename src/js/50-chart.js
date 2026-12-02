@@ -55,15 +55,31 @@ class TimeChart {
     this.wrap = host.firstElementChild; this.scroll = $('.tc-scroll', host); this.inner = $('.tc-inner', host);
     this.cv = $('.tc-main', host); this.over = $('.tc-over', host); this.axis = $('.tc-axis', host); this.tip = $('.tc-tip', host);
     this.ctx = this.cv.getContext('2d'); this.octx = this.over.getContext('2d'); this.actx = this.axis.getContext('2d');
-    const move = e => { if (e.pointerType === 'touch' && e.type === 'pointermove') return; this.pointer(e); };
-    this.scroll.addEventListener('pointermove', move);
-    this.scroll.addEventListener('pointerdown', e => this.pointer(e));
+    /* mouse: the readout follows the pointer. Touch: a tap opens it; a second tap, a tap elsewhere or
+       scrolling the page closes it, and a swipe over the chart (a scroll) never opens it */
+    this.scroll.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') this.pointer(e); });
+    this.scroll.addEventListener('pointerdown', e => { this.downType = e.pointerType; if (e.pointerType !== 'touch') this.pointer(e); });
+    this.scroll.addEventListener('click', e => { if (this.downType === 'touch') this.tap(e); });
     this.scroll.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') this.clearPick(); });
+    this.tip.addEventListener('click', () => this.clearPick());
+    TimeChart.listen();
     this.scroll.addEventListener('scroll', () => { if (this.pickIdx != null) this.placeTip(); });
     if ('ResizeObserver' in window) { this.ro = new ResizeObserver(debounce(() => this.layout(), 100)); this.ro.observe(host); }
     this.layout();
   }
-  destroy() { if (this.ro) this.ro.disconnect(); }
+  destroy() { if (this.ro) this.ro.disconnect(); if (TimeChart.open === this) TimeChart.open = null; }
+  static listen() {
+    if (TimeChart.bound) return; TimeChart.bound = true;
+    document.addEventListener('pointerdown', e => { const c = TimeChart.open; if (c && !c.wrap.contains(e.target)) c.clearPick(); }, true);
+    window.addEventListener('scroll', () => { const c = TimeChart.open; if (c) c.clearPick(); }, { passive: true });
+  }
+  tap(e) {
+    if (!this.X || !this.cfg.times.length) return;
+    const r = this.inner.getBoundingClientRect(), x = e.clientX - r.left;
+    if (this.tapOpen && this.pickIdx != null && Math.abs(this.X(this.cfg.times[this.pickIdx]) - x) < 22) return this.clearPick();
+    this.tapOpen = true; this.tapY = e.clientY - r.top; TimeChart.open = this;
+    this.pointer(e);
+  }
   ph(P) { return P.h >= 60 ? Math.round(P.h * (this.hk || 1)) : P.h; }
   scalableH() { return this.cfg.panels.reduce((s, P) => s + (P.h >= 60 ? P.h : 0), 0); }
   update(cfg) { this.cfg = cfg; this.layout(); if (this.host.closest('.card.is-full')) FullCard.scheduleFit(); }
@@ -214,14 +230,19 @@ class TimeChart {
     this.pickIdx = best; this.drawPick();
     if (this.cfg.onPick) this.cfg.onPick(best);
   }
-  clearPick() { this.pickIdx = null; this.octx.clearRect(0, 0, this.W, this.H); this.tip.hidden = true; }
+  clearPick() { this.pickIdx = null; this.tapOpen = false; if (TimeChart.open === this) TimeChart.open = null; this.octx.clearRect(0, 0, this.W, this.H); this.tip.hidden = true; }
   drawPick() {
     const i = this.pickIdx, o = this.octx, css = this.css, T = this.cfg.times; if (i == null || !this.rects) return;
     o.clearRect(0, 0, this.W, this.H);
     const x = Math.round(this.X(T[i])) + 0.5;
     o.strokeStyle = css.text2; o.lineWidth = 1; o.beginPath(); o.moveTo(x, TC.top); o.lineTo(x, this.H - TC.bottom); o.stroke();
-    let html = `<h4>${esc(this.cfg.daily ? fmtDate(T[i] + 6 * HOUR) : fmtDate(T[i]) + ' ' + fmtTime(T[i]))}</h4>`;
-    for (const r of this.rects) {
+    /* on a tap or a narrow chart the readout is compact (short names); a tap lists only the panel tapped */
+    const compact = !!this.tapOpen || this.CW < 520;
+    let rects = this.rects;
+    if (this.tapOpen && rects.length > 1 && this.tapY != null) { const y = this.tapY; rects = [rects.find(r => y >= r.y0 && y <= r.bot + TC.gap) || rects.reduce((a, b) => (Math.abs((a.top + a.bot) / 2 - y) <= Math.abs((b.top + b.bot) / 2 - y) ? a : b))]; }
+    this.tipTop = rects.length === 1 && rects[0] !== this.rects[0] ? rects[0].y0 : TC.top;
+    let html = `<h4><span>${esc(this.cfg.daily ? fmtDate(T[i] + 6 * HOUR) : fmtDate(T[i]) + ' ' + fmtTime(T[i]))}</span>${this.tapOpen ? '<i class="x" aria-hidden="true">×</i>' : ''}</h4>`;
+    for (const r of rects) {
       for (const s of r.P.series) {
         if (s.type === 'icons') { if (isNum(s.data[i])) html += `<div class="r"><i style="background:transparent"></i><span>${esc(wmoText(s.data[i]))}</span></div>`; continue; }
         if (s.type === 'strip') { for (const row of s.rows) html += `<div class="r"><i style="background:${withAlpha(colorOf(s.color, css), clamp((row.data[i] || 0) / 100, 0.15, 1))}"></i><span>${esc(row.label)}</span><b>${esc(fmtPct(row.data[i]))}</b></div>`; continue; }
@@ -231,15 +252,17 @@ class TimeChart {
         if ((s.type === 'line' || s.type === 'area') && !s.hidden && isNum(v) && YY) { o.fillStyle = col; o.beginPath(); o.arc(x, YY(v), 3.5, 0, 6.283); o.fill(); o.strokeStyle = css.surface; o.lineWidth = 1.5; o.stroke(); }
         const txt = s.tipFmt ? s.tipFmt(i) : (s.fmt ? s.fmt(v) : fmtN(v, 1));
         if (txt == null || txt === '') continue;
-        html += `<div class="r"><i style="background:${col}"></i><span>${esc(s.label || '')}</span><b>${esc(txt)}</b></div>`;
+        html += `<div class="r"><i style="background:${col}"></i><span>${esc((compact && s.short) || s.label || '')}</span><b>${esc(txt)}</b></div>`;
       }
     }
-    this.tip.innerHTML = html; this.tip.hidden = false; this.placeTip();
+    this.tip.innerHTML = html; this.tip.classList.toggle('compact', compact); this.tip.classList.toggle('tap', !!this.tapOpen);
+    this.tip.hidden = false; this.placeTip();
   }
   placeTip() {
     if (this.pickIdx == null) return;
-    const x = this.X(this.cfg.times[this.pickIdx]) - this.scroll.scrollLeft, tw = this.tip.offsetWidth, cw = this.CW;
+    const x = this.X(this.cfg.times[this.pickIdx]) - this.scroll.scrollLeft, tw = this.tip.offsetWidth, th = this.tip.offsetHeight, cw = this.CW;
     let left = x + 14; if (left + tw > cw - 4) left = x - tw - 14; if (left < 4) left = 4;
-    this.tip.style.left = left + 'px'; this.tip.style.top = TC.top + 'px';
+    let top = this.tipTop != null ? this.tipTop : TC.top; if (top + th > this.H - 2) top = Math.max(2, this.H - th - 2);
+    this.tip.style.left = left + 'px'; this.tip.style.top = top + 'px';
   }
 }
