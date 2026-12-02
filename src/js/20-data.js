@@ -543,17 +543,18 @@ async function getVerify(loc, q) {
   return { t: T, actual, models, q: { ...q }, lat: loc.lat, lon: loc.lon };
 }
 /* ECMWF gusts at the same lead: for each hour, the 00 or 12 UTC run that started N days (and up
-   to 12 hours) earlier. About two requests per day of the period, four at a time. */
+   to 12 hours) earlier. About two requests per day of the period, four at a time. A rate-limit
+   answer or a 25-second budget ends the collection; the hours gathered so far are kept. */
 async function getVerifyEcmwfGusts(V) {
   const H12 = 12 * HOUR, now = Date.now(), lead = V.q.lead, runs = new Map();
   V.t.forEach((x, i) => { if (x > now) return; const c = Math.floor((x - lead * DAY) / H12) * H12; if (!runs.has(c)) runs.set(c, []); runs.get(c).push(i); });
-  const out = V.t.map(() => null), queue = [...runs.entries()];
+  const out = V.t.map(() => null), queue = [...runs.entries()], until = Date.now() + 25000;
   const iso = ms => new Date(ms).toISOString().slice(0, 16);
   const worker = async () => {
-    while (queue.length) {
+    while (queue.length && Date.now() < until) {
       const [c, idx] = queue.shift();
       try {
-        const j = await omGet('https://single-runs-api.open-meteo.com/v1/forecast', { latitude: V.lat.toFixed(4), longitude: V.lon.toFixed(4), hourly: 'wind_gusts_10m', models: 'ecmwf_ifs', run: iso(c), forecast_days: lead + 2, timezone: 'GMT', timeformat: 'unixtime' }, 'Open-Meteo single runs', { timeout: 20000 });
+        const j = await omGet('https://single-runs-api.open-meteo.com/v1/forecast', { latitude: V.lat.toFixed(4), longitude: V.lon.toFixed(4), hourly: 'wind_gusts_10m', models: 'ecmwf_ifs', run: iso(c), forecast_days: lead + 2, timezone: 'GMT', timeformat: 'unixtime' }, 'Open-Meteo single runs', { timeout: 12000 });
         const H = j.hourly || {}, at = new Map((H.time || []).map((s, k) => [s * 1000, k])), g = H.wind_gusts_10m || [];
         for (const i of idx) { const k = at.get(V.t[i]); if (k != null) out[i] = num(g[k]); }
       } catch (e) { if (e.status === 429) queue.length = 0; }
